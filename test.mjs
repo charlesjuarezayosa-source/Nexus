@@ -171,7 +171,7 @@ test("el recorrido de la prueba conserva ambos bloqueos y no vuelve al menú cir
  assert.equal(s.restrictions.length,2);
  assert.equal(s.restrictions.find(r=>r.kind===2).dependency,"si");
  s=paso(s,"Aún no","pendiente");
- assert.ok(tieneOpcion(s,"cerrar"));
+ assert.ok(tieneOpcion(s,"cerrar"));assert.match(s.question,/2 restricciones pendientes/);
  s=paso(s,"ya termine con todas las restricciones");
  assert.ok(s.restrictions.every(r=>r.status==="resuelta"));
  assert.match(s.question,/validó/);

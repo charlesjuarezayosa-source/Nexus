@@ -168,7 +168,7 @@ const Orientador=((etapas)=>{
     s.question="¿El responsable validó el hito y las evidencias necesarias para su cierre?";
     s.options=[["validar-cierre","Sí, el responsable validó el hito"],["pendiente-cierre","Aún falta la validación"],["otro","Agregar otra restricción"],["revisar","Actualizar respuesta del hito"],...salida];
    }else{
-    s.question="Aún no se puede cerrar: "+[!gateReady(s)?"respuesta del hito pendiente o incompatible con el cierre":"",!s.blockChecked?"restricciones por revisar":"",open.length?open.length+" restricción"+(open.length===1?" pendiente":"es pendientes"):""].filter(Boolean).join("; ")+". Elige qué resolver o finaliza la orientación por ahora.";
+    s.question="Aún no se puede cerrar: "+[!gateReady(s)?"respuesta del hito pendiente o incompatible con el cierre":"",!s.blockChecked?"restricciones por revisar":"",open.length?open.length+(open.length===1?" restricción pendiente":" restricciones pendientes"):""].filter(Boolean).join("; ")+". Elige qué resolver o finaliza la orientación por ahora.";
     s.options=[...(!gateReady(s)?[["revisar","Actualizar respuesta del hito"]]:[]),...(!s.blockChecked?[["otro","Revisar restricciones"]]:[]),...open.map(x=>["resolver-"+x.id,"Declarar resuelta · "+(bloqueos[x.kind]?.[0]||"Otra restricción")+(x.detail?" · "+x.detail.slice(0,45):"")]),...(open.length?[["resolver-todas","Declaro todas las restricciones resueltas"]]:[]),...salida];
    }
   }else if(s.step==="terminal"){
@@ -176,7 +176,7 @@ const Orientador=((etapas)=>{
    s.options=[...proponerFrentes(s),["reabrir",s.status==="cerrado"?"Reabrir este frente":"Retomar este frente"]];
   }else{
    s.step="followup";
-   s.question=open.length?"Hay "+open.length+" restricción"+(open.length===1?" pendiente":"es pendientes")+". ¿Quieres revisar el cierre, registrar otra o finalizar por ahora?":"Puedes revisar el cierre o registrar otra restricción. ¿Cómo deseas continuar?";
+   s.question=open.length?"Hay "+open.length+(open.length===1?" restricción pendiente":" restricciones pendientes")+". ¿Quieres revisar el cierre, registrar otra o finalizar por ahora?":"Puedes revisar el cierre o registrar otra restricción. ¿Cómo deseas continuar?";
    s.options=seguimiento;
   }
   return s;
