@@ -6,6 +6,9 @@
 !catalogo.js
 !lector.js
 !app.js
+!chat.js
+!etapas.js
+!orientador.js
 !estilos.css
 !empaquetar.mjs
 !test.mjs

@@ -45,4 +45,40 @@ select{height:48px;padding-block:5px;text-overflow:ellipsis;font-family:Arial,sa
 .block button{margin:4px}
 #balance button{margin-right:10px}
 [hidden]{display:none!important}
+.quick{display:flex;gap:16px;align-items:center;margin:18px auto;border-bottom:1px solid var(--line);padding-bottom:16px;font-size:13px;color:var(--soft)}
+.quick button{color:var(--green);flex-shrink:0}
+#asistente,.quick{max-width:1170px;margin-inline:auto}
+#asistente .title{margin:30px 0 22px}
+#asistente h1{margin:5px 0 0;letter-spacing:-.045em}
+.workspace{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+#charla{border-top:4px solid var(--green)}
+#charla .head{padding:0;gap:10px}
+#charla .muted{font-weight:400;line-height:1.45}
+#saludo h2{font-size:clamp(22px,2vw,29px);margin:25px 0 10px}
+#ejemplos,#opciones{display:flex;gap:7px;flex-wrap:wrap}
+#ejemplos button,#opciones button{font-size:13px;color:var(--green);border-color:#b6d6d0;padding:8px 11px}
+#opciones .salto{background:var(--mint)}
+#dialogo{display:block;padding:0;border:0;margin-top:20px}
+#relato{min-height:92px;max-height:40vh;margin:6px 0 16px;background:#f9fbfb}
+#enviar{white-space:nowrap;padding:12px 19px}
+#ruta{padding:clamp(18px,2.5vw,32px);background:#fafffd;scroll-margin-top:10px}
+#ruta h2{margin:8px 0 18px}
+#ruta h3{border-top:1px solid var(--line);padding-top:15px;margin:16px 0 6px}
+#ruta ul{padding-left:20px}#ruta li{margin:10px 0;color:#244456}#ruta li::marker{color:var(--green)}
+#ruta .ref{width:100%;text-align:left;margin-bottom:10px}
+#historia{max-height:27vh;overflow:auto;scrollbar-width:thin;padding-right:6px}
+.burbuja{white-space:pre-wrap;max-width:90%;margin:8px 0 8px auto;border-radius:14px 14px 0 14px;background:var(--mint);padding:12px 16px}
+.consultaIA{font-size:14px;margin:14px 0 8px}
+#pregunta{color:var(--ink);font-size:18px;font-weight:650;line-height:1.4;margin:16px 0 12px}
+#pregunta:empty{margin:0}
+#orientacion:not(:empty){margin:12px 0;padding:12px 15px;border-left:3px solid #268e79;background:#f2f9f7}
+#orientacion strong{display:block;margin-bottom:5px;color:var(--green)}
+@media(max-width:780px){
+ .quick,.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .quick{margin-block:14px}.quick span{font-size:12px}
+ #asistente .title{margin:18px 0 14px}#asistente .title button{font-size:12px;padding:7px}
+ #charla .head .muted{font-size:12px}#ejemplos button{padding:6px 9px}
+ #historia{max-height:23vh}#charla .head{flex-wrap:wrap}#dialogo .head .muted{flex:1}
+ nav button{white-space:nowrap}#ruta{margin-top:10px}
+}
 @media(max-width:780px){.cover,.layout,form{grid-template-columns:1fr}.cover{margin-top:38px}.bar{gap:8px}.brand{font-size:16px;gap:6px}.bar button{padding:7px}#estado{font-size:12px}#resultados{max-height:35vh}.title h1{font-size:23px}.title button{min-width:82px}nav{gap:17px}input,select,textarea{font-size:16px}.filters #q{flex-basis:100%}.filters>*{flex-basis:41%}.block{padding:16px}h2{font-size:21px}#columnas>*{flex-basis:100%}}

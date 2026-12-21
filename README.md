@@ -1,11 +1,19 @@
-# IpCorp Perú | Preconstrucción
+# IpCorp Perú | Asistente de proyectos
 
-Aplicación de consulta documental local. El Excel maestro conserva la autoridad sobre los datos. El repositorio contiene únicamente código, documentación y pruebas sintéticas.
+Asistente de orientación y consulta documental local. El Excel maestro conserva la autoridad sobre los datos. El repositorio contiene únicamente código, documentación y pruebas sintéticas.
+
+## Conversación
+
+Abre [el asistente](https://charlesjuarezayosa-source.github.io/asistente_de_proyectos/) y describe el trabajo en curso. Por ejemplo, «Recibimos tres cotizaciones de suelos y una omite la reposición del pavimento». Envía el mensaje, responde a cada pregunta con texto o botones y revisa los preparativos y el siguiente hito. Se analiza un frente a la vez. Ajusta el frente si la interpretación no encaja. Usa **Descargar resumen** antes de salir o de iniciar una conversación nueva. El archivo contiene tu relato.
+
+El clasificador local utiliza vecinos cercanos con pesos de frecuencia inversa, palabras y trigramas de caracteres sobre ejemplos sintéticos en español. Una política de diálogo conserva el hito, la restricción y la dependencia, y propone acciones de un repertorio de doce etapas centrado en construcción. Puede equivocarse con negaciones, jerga y frentes simultáneos. La etapa es una hipótesis. La orientación no autoriza trabajos, adjudicaciones ni decisiones técnicas.
+
+Si el navegador ofrece la [API de modelo local en español](https://developer.chrome.com/docs/ai/prompt-api), se habilita el apoyo generativo. Cuando requiere instalar el modelo, el usuario decide si inicia la descarga. La etiqueta de la conversación indica el modo activo. Un fallo o tiempo de espera activa el modo guiado. El modelo recibe el relato, una parte del diálogo y los nombres de las etapas. Los antecedentes del libro se buscan por coincidencia de texto y se muestran aparte, sin enviar su contenido al modelo. Cada sesión se mantiene en memoria. No hay servicio de IA remoto, claves, almacenamiento de chats ni escrituras en el Excel.
 
 ## Abrir la aplicación
 
 1. Descarga el código, descomprime la carpeta y abre **index.html** con Chrome o Edge de escritorio. No hace falta instalar un servidor.
-2. Selecciona la edición vigente de la base maestra en formato XLSX. Para contrastar dos ediciones elige los dos archivos en la misma operación. El lector determina el orden desde la hoja Versiones.
+2. Para consultar evidencias, selecciona la edición vigente de la base maestra en formato XLSX. Es opcional. Para contrastar dos ediciones elige los dos archivos en la misma operación. El lector determina el orden desde la hoja Versiones. Pulsa **Asistente** para volver a la conversación.
 3. Busca por entregable, texto, ID de actividad, localizador o fuente. Filtra por fase, grupo o dominio. Abre la evidencia para ver el origen y las condiciones del caso.
 4. En **Alcances**, elige un servicio y hasta tres fuentes distintas. Las filas se alinean por criterio, clase, fase y unidades exactas. Revisa si los encargos son equivalentes. La omisión de un dato no implica precio cero ni exclusión.
 5. En **Fuentes**, consulta la cobertura, la revisión y los registros, incluso aquellos sin una actividad enlazada. **Versiones** muestra diferencias por clave, detecta filas fuera del filtro y distingue las afinidades metodológicas.
@@ -13,7 +21,7 @@ Aplicación de consulta documental local. El Excel maestro conserva la autoridad
 
 ## Alcance y protección
 
-El navegador procesa los archivos en memoria. La aplicación no guarda sesiones, ejecuta macros, consulta APIs ni sincroniza OneDrive. Conservar las exportaciones dentro de los medios autorizados de la empresa. Los CSV son consultas derivadas y los JSON contienen propuestas. Ninguno sustituye la base maestra. Los aportes no evalúan proyectos ni se envían automáticamente.
+El navegador procesa los archivos en memoria. La aplicación no ejecuta macros ni sincroniza OneDrive. Conserva las exportaciones dentro de los medios autorizados de la empresa. Los CSV son consultas derivadas y los JSON contienen propuestas. Ninguno sustituye la base maestra. Los aportes no evalúan proyectos ni se envían automáticamente.
 
 El lector se diseñó para el formato de IpCorp Perú con encabezados en la fila 6. Lee diez hojas mediante sus nombres y relaciones OOXML. Para búsquedas utiliza el localizador completo de Registros. Una referencia de origen se identifica por actividad, registro, fuente y tipo de vínculo. Una actividad previa con varias referencias adicionales se cuenta una sola vez. La comparación por clave no mide ediciones de texto dentro de una misma clave.
 
@@ -25,6 +33,7 @@ Usa únicamente archivos internos de confianza. Se admiten libros sin contraseñ
 
 - **lector.js** lee el contenedor y el XML del libro.
 - **catalogo.js** valida, indexa, compara y agrupa la evidencia.
+- **etapas.js**, **orientador.js** y **chat.js** contienen ejemplos, clasificación, diálogo y enlace opcional al modelo local.
 - **app.js**, **index.html** y **estilos.css** implementan la interfaz.
 - Ejecuta `node --test test.mjs` con Node.js 22 o posterior para las pruebas de reglas de negocio.
 - Ejecuta `node empaquetar.mjs` para crear la versión portátil en un solo HTML sin datos. El proyecto no necesita paquetes de terceros.

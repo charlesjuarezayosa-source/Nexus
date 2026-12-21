@@ -2,21 +2,38 @@
 <html lang="es-PE"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>IpCorp Perú | Preconstrucción</title>
+<title>IpCorp Perú | Asistente de proyectos</title>
 <link rel="stylesheet" href="estilos.css"></head>
 <body>
 <header><div class="bar"><strong class="brand"><svg viewBox="0 0 30 32" width="27" aria-hidden="true"><path fill="#78dcc0" d="M1 8 15 1l14 7-14 7zM1 13l12 6v12L1 25zM17 19l12-6v12l-12 6z"/></svg>IpCorp Perú</strong><span id="estado">Consulta local</span><button id="cambiar" hidden>Abrir Excel</button></div></header>
 <main>
-<section id="inicio" class="cover"><div><small>CONOCIMIENTO TÉCNICO</small><h1>Preconstrucción</h1><p>Encuentra una actividad, revisa el entregable y vuelve a la evidencia que lo sustenta.</p></div>
-<div class="open"><h2>Abre tu base maestra</h2>
-<p>Elige la última edición de Excel. Para comparar cambios y recuperar notas históricas, selecciona también la anterior.</p>
-<button class="main" id="elegir">Seleccionar uno o dos Excel</button>
-<p class="muted">Los archivos se leen en tu equipo y se cierran al salir. Puedes arrastrarlos aquí.</p></div></section>
+<section id="inicio" class="quick"><button id="elegir">Seleccionar uno o dos Excel</button><span>Opcional · Consulta tu base o compara versiones. También puedes arrastrar los archivos aquí.</span></section>
 <input type="file" id="archivos" accept=".xlsx" multiple hidden>
 <div id="mensaje" role="status" hidden></div>
-<div id="panel" hidden>
-<nav aria-label="Secciones"><button data-tab="consulta" class="on">Actividades</button><button data-tab="ofertas">Alcances</button><button data-tab="origenes">Fuentes</button><button data-tab="cambios">Versiones</button><button data-tab="aportes">Aportes</button></nav>
-<section id="consulta"><div class="title"><h1>Catálogo de preconstrucción</h1><button id="limpiar">Limpiar filtros</button></div>
+<div id="panel">
+<nav aria-label="Secciones" id="secciones" hidden><button data-tab="asistente">Asistente</button><button data-tab="consulta" class="on">Actividades</button><button data-tab="ofertas">Alcances</button><button data-tab="origenes">Fuentes</button><button data-tab="cambios">Versiones</button><button data-tab="aportes">Aportes</button></nav>
+<section id="asistente">
+<div class="title"><div><small>GERENCIA DE PROYECTOS</small><h1>Asistente de proyectos</h1></div><button id="nuevo" hidden>Nueva conversación</button></div>
+<div class="workspace">
+ <article id="charla">
+  <div class="head"><span class="badge" id="motor">IA local · Clasificador</span><button id="activar" hidden>Activar IA generativa</button></div>
+  <p id="motorInfo" class="muted">La conversación se procesa en este dispositivo.</p>
+  <div id="saludo"><h2>¿Qué está pasando en tu proyecto?</h2>
+   <p>Cuéntame qué están haciendo, qué entregaron y qué les falta. Te haré una pregunta a la vez para ubicar el frente de trabajo.</p>
+   <div id="ejemplos"></div>
+  </div>
+  <div id="historia" aria-label="Conversación"></div>
+  <div id="preguntas" aria-live="polite"><div id="orientacion"></div><p id="pregunta"></p><div id="opciones"></div></div>
+  <form id="dialogo">
+   <label for="relato" id="etiqueta">Tu situación</label>
+   <textarea id="relato" rows="3" maxlength="3000" placeholder="Estamos comparando tres ofertas y una no detalla las exclusiones…" required></textarea>
+   <div class="head"><span class="muted">Evita datos personales y secretos. Al recargar se borra la conversación.</span><button class="main" id="enviar">Enviar →</button></div>
+  </form>
+ </article>
+ <aside id="ruta" aria-label="Orientación del proyecto" aria-live="polite"></aside>
+</div>
+</section>
+<section id="consulta" hidden><div class="title"><h1>Catálogo de preconstrucción</h1><button id="limpiar">Limpiar filtros</button></div>
 <div class="filters"><input id="q" type="search" aria-label="Buscar" placeholder="Buscar actividad, entregable, cláusula o ID…"><select id="fase" aria-label="Fase"></select><select id="tema" aria-label="Especialidad"></select><select id="dominio" aria-label="Dominio"></select><select id="fuente" aria-label="Fuente"></select></div>
 <div class="layout"><aside><div class="head"><b id="total" aria-live="polite"></b><button id="csv">Exportar CSV</button></div><div id="resultados"></div><div class="head"><button id="antes">Anterior</button><span id="pagina"></span><button id="sigue">Siguiente</button></div></aside><article id="ficha" tabindex="-1"></article></div>
 </section>
@@ -29,6 +46,6 @@
 <label>Qué consta en la fuente<textarea name="evidencia" required maxlength="1600"></textarea></label><label>Uso práctico y condición de aplicación<textarea name="uso" required maxlength="1600"></textarea></label>
 <button class="main">Descargar propuesta JSON</button></form><p id="feedback" role="status">La propuesta se guarda en tu equipo. Su incorporación a la base requiere revisión documental.</p></section>
 </div></main>
-<footer>IpCorp Perú &nbsp; / &nbsp; Base maestra de preconstrucción &nbsp; / &nbsp; Lectura local</footer>
-<script src="lector.js"></script><script src="catalogo.js"></script><script src="app.js"></script>
+<footer>IpCorp Perú &nbsp; / &nbsp; Orientación preliminar. Valida decisiones, requisitos técnicos y autorizaciones con los responsables.</footer>
+<script src="lector.js"></script><script src="catalogo.js"></script><script src="etapas.js"></script><script src="orientador.js"></script><script src="app.js"></script><script src="chat.js"></script>
 </body></html>

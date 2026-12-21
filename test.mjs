@@ -1,6 +1,63 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import C from "./catalogo.js";
+import M from "./orientador.js";
+const contar=text=>M.paso(M.inicial(),text);
+test("pide contexto sin inventar una etapa",()=>{
+ for(const text of ["Ayuda","No sé qué hacer","El cliente aún no responde","Mi proyecto está paralizado"]){
+  assert.equal(contar(text).key,null);
+  assert.deepEqual(M.plan(contar(text)),[]);
+ }
+});
+test("identifica el frente actual y distingue compra de ejecución de un estudio",()=>{
+ for(const [text,key] of [
+  ["Quiero construir una clínica y estoy esperando cotizaciones de estructuras","ofertas"],
+  ["Estoy cotizando un estudio de suelos","ofertas"],
+  ["Estamos haciendo un levantamiento topográfico","estudios"],
+  ["Me aprobaron el anteproyecto y estoy esperando la licencia","permisos"],
+  ["Ya tenemos la licencia y ahora estamos comparando ofertas","ofertas"],
+  ["Estamos coordinando los planos de estructuras y hay interferencias con las instalaciones.","diseno"],
+  ["Ya firmamos el contrato y vamos a empezar la obra","inicio"],
+  ["La obra ya arrancó, pero no tenemos equipos","obra"],
+  ["Estamos en pruebas","entrega"]
+ ])assert.equal(contar(text).key,key,text);
+});
+test("no propone subsanar un acta ausente y conserva el contexto",()=>{
+ const s=contar("Ingresamos el anteproyecto a revisión municipal y estamos esperando una respuesta.");
+ assert.equal(s.gate,null);
+ const a=M.paso(s,"No, aún no nos responden"),b=M.paso(s,"Sí");
+ assert.doesNotMatch(M.plan(a).join(" "),/levantamiento/);
+ assert.match(M.plan(b).join(" "),/levantamiento/);
+ const r=M.paso(a,"Tercero o aprobación","b-0");
+ assert.match(r.question,/quién debe responder/);
+ const c=M.paso(r,"Aún no","pendiente");
+ assert.equal(c.dependency,"no");
+ assert.equal(c.key,"permisos");
+ assert.equal(c.turns.length,4);
+});
+test("acepta correcciones y mantiene las recomendaciones de cada frente por separado",()=>{
+ const s=contar("Tengo tres cotizaciones de suelos y una no indica si incluye la reposición");
+ assert.equal(s.gate,"no");
+ assert.match(M.plan(s).join(" "),/valor cero/);
+ const t=M.paso(s,"Ahora estamos coordinando los planos de estructuras");
+ assert.equal(t.key,"diseno");
+ assert.equal(t.gate,null);
+ assert.doesNotMatch(M.plan(t).join(" "),/reposici/);
+ const chosen=M.paso(t,"Presupuesto y planificación","costos");
+ assert.equal(chosen.key,"costos");
+ assert.ok(chosen.confirmed);
+});
+test("un hito incierto queda pendiente y la clasificación manual prevalece",()=>{
+ const s=M.paso(M.inicial(),"Estudios y levantamientos","estudios",{etapa:"ofertas"});
+ assert.equal(s.key,"estudios");
+ assert.equal(M.paso(s,"No sé").gate,"?");
+ assert.equal(M.paso(s,"Por confirmar","duda",{hito:"si"}).gate,"?");
+});
+test("los antecedentes provienen del libro cargado",()=>{
+ const s=contar("Planos de estructuras y memoria de cimentación");
+ assert.deepEqual(M.referencias(s,null),[]);
+ assert.equal(M.referencias(s,C.prepare(C.build(fixture())))[0].id,"A");
+});
 function fixture(){
  return {avisos:[],Actividades:[["","A","Revisar cimentación","Memoria","Diseño","F1","Ingeniería","Alcance","P","","","S","R","1","Uso"]],
  Registros:[["","R","S","Anexo 1 / 14","Guía","Suelos","Informe","Revisión","","","Alcance"]],
