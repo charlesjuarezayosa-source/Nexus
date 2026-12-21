@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 test("cada recurso publicado lleva su versión de contenido",()=>{
  const read=path=>readFileSync(new URL(path,import.meta.url));
  const assets=[...read("index.html").toString().matchAll(/(?:src|href)="([^"?]+)\?v=([a-f0-9]+)"/g)];
- assert.equal(assets.length,7);
+ assert.equal(assets.length,8);
  for(const [,path,ver] of assets){
   const buffer=read(path);
   const sha=createHash("sha1").update("blob "+buffer.length+"\0").update(buffer).digest("hex");
@@ -110,4 +110,48 @@ test("mantiene separados casos y bases de medida",()=>{
  const rows=C.matriz({scopes:new Map(d.Alcances.map(s=>[s[1],s]))},"Prueba",["S","T","U"]);
  assert.equal(rows.length,2);assert.equal(rows[0].values[1].length,0);
  assert.equal(C.matriz(C.build(fixture()),"Otro",["S"]).length,0);
+});
+
+import {runInNewContext} from "node:vm";
+function probarVoz(){
+ const nodos={},$=id=>nodos[id]??={setAttribute(){},addEventListener(){}};
+ const entorno={$,txt:(id,v)=>$(id).textContent=v,document:{addEventListener(){},querySelectorAll:()=>[]},
+  window:{addEventListener(){}},isSecureContext:true,setTimeout,clearTimeout,
+  SpeechRecognition:class{
+   start(){entorno.micro=this;this.onstart()}
+   stop(){this.onend()}
+   abort(){this.abortado=true}
+   dictar(transcript){this.onresult({results:[[{transcript}]]})}
+  }
+ };
+ const input=Object.assign($("relato"),{maxLength:3000,value:"Expediente"});
+ const voz=runInNewContext(readFileSync(new URL("voz.js",import.meta.url),"utf8")+'\nprepararVoz($("relato"))',entorno);
+ return {voz,$,entorno,input};
+}
+test("el dictado corrige hipótesis sin repetirlas y deja un borrador editable",()=>{
+ const {voz,$,entorno,input}=probarVoz();
+ $("dictar").onclick();
+ assert.equal(entorno.micro.lang,"es-PE");
+ assert.ok($("enviar").disabled);
+ entorno.micro.dictar("en revi");
+ entorno.micro.dictar("en revisión");
+ $("dictar").onclick();
+ assert.equal(input.value,"Expediente en revisión");
+ assert.ok(!voz.dictando()&&!input.readOnly&&!$("enviar").disabled);
+});
+test("un dictado cancelado o sin permiso no contamina el turno siguiente",()=>{
+ const {voz,$,entorno,input}=probarVoz();
+ $("dictar").onclick();
+ const anterior=entorno.micro;
+ voz.cancelar();
+ assert.ok(anterior.abortado);
+ $("dictar").onclick();
+ anterior.dictar("descartado");
+ anterior.onend();
+ assert.ok(voz.dictando());
+ entorno.micro.onerror({error:"not-allowed"});
+ entorno.micro.onend();
+ assert.match($("estadoVoz").textContent,/permisos/);
+ assert.equal(input.value,"Expediente");
+ assert.ok(!input.readOnly);
 });

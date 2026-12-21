@@ -17,6 +17,7 @@ const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCo
 let db,old,rows=[],page=0,selected,subset=null,busy=false;
 const size=15;
 function tab(id){
+ if(id!=="asistente")Asistente.silenciar();
  for(const s of document.querySelectorAll("#panel>section"))s.hidden=s.id!==id;
  for(const b of document.querySelectorAll("nav button")){
    b.classList.toggle("on",b.dataset.tab===id);b.setAttribute("aria-pressed",b.dataset.tab===id)

@@ -177,3 +177,20 @@ select{height:48px;padding-block:5px;text-overflow:ellipsis;font-family:Arial,sa
  #enviar{padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#dialogo .head{flex-wrap:wrap}
+#modo{margin-right:auto}
+.accionesVoz,#dictar{display:flex;align-items:center;gap:8px}
+.accionesVoz{margin-left:auto}
+#dictar,#escuchar{color:var(--accent);border-color:#315765;background:#0b1d26;min-height:44px}
+#dictar[aria-pressed=true]{color:#ffbfb7;border-color:#bd6d68;background:#331a1f}
+#dictar[aria-pressed=true] .icon{display:none}
+#dictar[aria-pressed=true]:before{content:"";width:11px;height:11px;border-radius:2px;background:currentColor}
+#escuchar{margin-top:12px;border-radius:22px}
+#estadoVoz{font-size:14px;color:var(--accent);margin:12px 0 0}
+#estadoVoz:empty{display:none}
+.avisoVoz{font-size:12px;color:#adbfcd;margin:12px 0 0;max-width:none}
+@media(max-width:575px){
+ #modo{width:100%;padding-bottom:2px}
+ .accionesVoz{width:100%;justify-content:space-between}
+ #dictar{padding-inline:10px}
+}

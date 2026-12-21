@@ -12,6 +12,7 @@ const Asistente=(()=>{
  },required:["etapa","hito","tarea","pregunta"],additionalProperties:false};
  let estado=M.inicial(),mode=false,session=null,generation=0,loading=false,controller;
  const input=$("relato"),activar=$("activar");
+ const voz=prepararVoz(input);
  const info=(a,b)=>{txt("motor",a);txt("motorInfo",b)};
  async function detectar(){
   const offline="IA local · Clasificador";
@@ -121,9 +122,13 @@ const Asistente=(()=>{
   if(started&&matchMedia("(max-width:780px)").matches&&!loading&&s.key){
    $("opciones").append(btn("Ver qué adelantar ↓",()=>$("ruta").scrollIntoView({block:"start"}),"salto"));
   }
+  const etapa=etapas[s.key];
+  const lectura=etapa?[etapa.nombre,"Puedes adelantar lo siguiente",...M.plan(s),s.extra,"Próximo hito",etapa.siguiente,s.question]:[s.question];
+  voz.mostrar(started&&!loading?lectura.filter(Boolean).join(". "):"",loading);
  }
  async function enviar(text,pick=""){
-  if(loading||!text.trim())return;
+  if(loading||voz.dictando()||!text.trim())return;
+  voz.cancelar();
   text=text.trim();input.value="";
   const id=++generation;
   let model=null;
@@ -155,7 +160,7 @@ const Asistente=(()=>{
  $("dialogo").onsubmit=e=>{e.preventDefault();enviar(input.value)};
  input.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();enviar(input.value)}};
  $("nuevo").onclick=()=>{
-  generation++;controller?.abort();session?.destroy();session=null;loading=false;
+  voz.cancelar();generation++;controller?.abort();session?.destroy();session=null;loading=false;
   estado=M.inicial();input.value="";dibujar();input.focus();
  };
  function icon(name){
@@ -168,9 +173,9 @@ const Asistente=(()=>{
   ["Revisión municipal","municipio","Ingresamos el anteproyecto a revisión municipal y estamos esperando una respuesta."],
   ["Coordinar planos","planos","Estamos coordinando los planos de estructuras y hay interferencias con las instalaciones."]
  ]){
-  const ejemplo=btn(label,()=>{input.value=value;input.focus()});
+  const ejemplo=btn(label,()=>{voz.cancelar();input.value=value;input.focus()});
   ejemplo.prepend(icon(glyph));ejemplo.append(icon("subir"));$("ejemplos").append(ejemplo);
  }
  dibujar();detectar();
- return {refrescar:resumen,activo:()=>estado.turns.length>0||loading};
+ return {silenciar:voz.cancelar,refrescar:resumen,activo:()=>estado.turns.length>0||loading};
 })();

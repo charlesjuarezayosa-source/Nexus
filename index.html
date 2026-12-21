@@ -4,9 +4,10 @@
 <meta name="theme-color" content="#06080b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>IpCorp Perú | Asistente de proyectos</title>
-<link rel="stylesheet" href="estilos.css?v=19f6b295"></head>
+<link rel="stylesheet" href="estilos.css?v=16a5d939"></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+ <symbol id="microfono" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol>
  <symbol id="hoja" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8v6H8zM8 15h8m-4-3v6"/></symbol>
  <symbol id="costo" viewBox="0 0 24 24"><path d="M5 4h13v16l-3-2-3.5 2L8 18l-3 2zM8 8h7m-7 4h3M14 12h1"/></symbol>
  <symbol id="municipio" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5v1H2zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></symbol>
@@ -88,6 +89,7 @@
  <article id="charla">
   <div id="historia" aria-label="Conversación"></div>
   <div id="preguntas" aria-live="polite"><div id="orientacion"></div><p id="pregunta"></p><div id="opciones"></div></div>
+  <button id="escuchar" type="button" hidden>Escuchar respuesta</button>
   <form id="dialogo">
    <label for="relato" id="etiqueta" class="sr">Tu situación</label>
    <textarea id="relato" rows="3" maxlength="3000" placeholder="Estamos comparando tres ofertas y una no detalla las exclusiones…" required></textarea>
@@ -95,12 +97,16 @@
     <details id="modo"><summary><svg class="icon" aria-hidden="true"><use href="#pulso"/></svg><span id="motor">IA local · Clasificador</span><span class="info" aria-hidden="true">i</span></summary>
      <p id="motorInfo" class="muted">La conversación se procesa en este dispositivo.</p>
     </details>
-    <button class="main" id="enviar" aria-label="Enviar →">Enviar<svg class="icon" aria-hidden="true"><use href="#enviarIcono"/></svg></button>
+    <div class="accionesVoz">
+     <button type="button" id="dictar" aria-describedby="avisoVoz" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#microfono"/></svg><span id="accionVoz">Dictar</span></button>
+     <button class="main" id="enviar" aria-label="Enviar →">Enviar<svg class="icon" aria-hidden="true"><use href="#enviarIcono"/></svg></button></div>
    </div>
+   <p id="estadoVoz" role="status"></p>
+   <p class="avisoVoz" id="avisoVoz">Al dictar, el navegador puede enviar audio a su servicio de voz. Evita datos confidenciales.</p>
   </form>
   <button id="activar" hidden>Activar IA generativa</button>
   <div class="sugerencias"><h2>Prueba con un ejemplo</h2><div id="ejemplos"></div></div>
-  <p class="privacidad"><svg class="icon" aria-hidden="true"><use href="#escudo"/></svg>Tu conversación se queda en este dispositivo y se borra al recargar.</p>
+  <p class="privacidad"><svg class="icon" aria-hidden="true"><use href="#escudo"/></svg>El asistente analiza el texto en tu equipo. La conversación se borra al recargar.</p>
  </article>
  <aside id="ruta" aria-label="Orientación del proyecto" aria-live="polite"></aside>
 </div>
@@ -119,5 +125,5 @@
 <button class="main">Descargar propuesta JSON</button></form><p id="feedback" role="status">La propuesta se guarda en tu equipo. Su incorporación a la base requiere revisión documental.</p></section>
 </div></main>
 <footer><span>IpCorp Perú</span><span>Orientación preliminar. Valida las decisiones con los responsables del proyecto.</span></footer>
-<script src="lector.js?v=4ba1224a"></script><script src="catalogo.js?v=d79b0806"></script><script src="etapas.js?v=7642f404"></script><script src="orientador.js?v=769d79de"></script><script src="app.js?v=9b21f3db"></script><script src="chat.js?v=ec2a48b7"></script>
+<script src="lector.js?v=4ba1224a"></script><script src="catalogo.js?v=d79b0806"></script><script src="etapas.js?v=7642f404"></script><script src="orientador.js?v=769d79de"></script><script src="app.js?v=c6e5a9c1"></script><script src="voz.js?v=c6025eaa"></script><script src="chat.js?v=d512ad6c"></script>
 </body></html>
