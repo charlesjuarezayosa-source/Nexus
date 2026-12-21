@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es-PE"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>IpCorp Perú | Preconstrucción</title>
+<link rel="stylesheet" href="estilos.css"></head>
+<body>
+<header><div class="bar"><strong class="brand"><svg viewBox="0 0 30 32" width="27" aria-hidden="true"><path fill="#78dcc0" d="M1 8 15 1l14 7-14 7zM1 13l12 6v12L1 25zM17 19l12-6v12l-12 6z"/></svg>IpCorp Perú</strong><span id="estado">Consulta local</span><button id="cambiar" hidden>Abrir Excel</button></div></header>
+<main>
+<section id="inicio" class="cover"><div><small>CONOCIMIENTO TÉCNICO</small><h1>Preconstrucción</h1><p>Encuentra una actividad, revisa el entregable y vuelve a la evidencia que lo sustenta.</p></div>
+<div class="open"><h2>Abre tu base maestra</h2>
+<p>Elige la última edición de Excel. Para comparar cambios y recuperar notas históricas, selecciona también la anterior.</p>
+<button class="main" id="elegir">Seleccionar uno o dos Excel</button>
+<p class="muted">Los archivos se leen en tu equipo y se cierran al salir. Puedes arrastrarlos aquí.</p></div></section>
+<input type="file" id="archivos" accept=".xlsx" multiple hidden>
+<div id="mensaje" role="status" hidden></div>
+<div id="panel" hidden>
+<nav aria-label="Secciones"><button data-tab="consulta" class="on">Actividades</button><button data-tab="ofertas">Alcances</button><button data-tab="origenes">Fuentes</button><button data-tab="cambios">Versiones</button><button data-tab="aportes">Aportes</button></nav>
+<section id="consulta"><div class="title"><h1>Catálogo de preconstrucción</h1><button id="limpiar">Limpiar filtros</button></div>
+<div class="filters"><input id="q" type="search" aria-label="Buscar" placeholder="Buscar actividad, entregable, cláusula o ID…"><select id="fase" aria-label="Fase"></select><select id="tema" aria-label="Especialidad"></select><select id="dominio" aria-label="Dominio"></select><select id="fuente" aria-label="Fuente"></select></div>
+<div class="layout"><aside><div class="head"><b id="total" aria-live="polite"></b><button id="csv">Exportar CSV</button></div><div id="resultados"></div><div class="head"><button id="antes">Anterior</button><span id="pagina"></span><button id="sigue">Siguiente</button></div></aside><article id="ficha" tabindex="-1"></article></div>
+</section>
+<section id="ofertas" hidden><h1>Alcances por caso</h1><p>Compara criterios del mismo servicio con la misma fase, clase y unidades. Verifica que el predio y el encargo coincidan antes de interpretar diferencias.</p><label>Servicio o caso<select id="caso"></select></label><div class="filters" id="columnas"></div><div id="matriz"></div></section>
+<section id="origenes" hidden><h1>Fuentes y lecturas</h1><input type="search" id="buscarFuente" placeholder="Buscar fuente, revisión o cobertura…" aria-label="Buscar fuente"><div id="fuentesLista"></div></section>
+<section id="cambios" hidden><h1>Control de versiones</h1><div id="balance"></div></section>
+<section id="aportes" hidden><h1>Nuevo aporte</h1><p>Documenta una experiencia o precisión para revisión. Omite nombres personales, contactos y credenciales.</p>
+<form id="aporte"><label>Actividad vinculada<select name="actividad" id="actividad"></select></label><label>Tipo<select name="tipo"><option>Precisión de alcance</option><option>Experiencia documentada</option><option>Corrección</option><option>Actividad propuesta</option></select></label>
+<label>Documento y revisión<input required name="documento" maxlength="180"></label><label>Página, párrafo o celda<input required name="localizador" maxlength="120"></label>
+<label>Qué consta en la fuente<textarea name="evidencia" required maxlength="1600"></textarea></label><label>Uso práctico y condición de aplicación<textarea name="uso" required maxlength="1600"></textarea></label>
+<button class="main">Descargar propuesta JSON</button></form><p id="feedback" role="status">La propuesta se guarda en tu equipo. Su incorporación a la base requiere revisión documental.</p></section>
+</div></main>
+<footer>IpCorp Perú &nbsp; / &nbsp; Base maestra de preconstrucción &nbsp; / &nbsp; Lectura local</footer>
+<script src="lector.js"></script><script src="catalogo.js"></script><script src="app.js"></script>
+</body></html>
