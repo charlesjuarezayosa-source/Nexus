@@ -1,7 +1,0 @@
-import {readFileSync, writeFileSync} from "node:fs";
-const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-let html=read("index.html").replace('<link rel="stylesheet" href="estilos.css">',()=>"<style>"+read("estilos.css")+"</style>");
-for(const file of ["lector.js","catalogo.js","app.js"]){
- html=html.replace('<script src="'+file+'"></script>',()=>"<script>"+read(file)+"</script>");
-}
-writeFileSync("Preconstruccion_IpCorp_Peru.html",html);
