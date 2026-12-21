@@ -2,6 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import C from "./catalogo.js";
 import M from "./orientador.js";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+test("cada recurso publicado lleva su versión de contenido",()=>{
+ const read=path=>readFileSync(new URL(path,import.meta.url));
+ const assets=[...read("index.html").toString().matchAll(/(?:src|href)="([^"?]+)\?v=([a-f0-9]+)"/g)];
+ assert.equal(assets.length,7);
+ for(const [,path,ver] of assets){
+  const buffer=read(path);
+  const sha=createHash("sha1").update("blob "+buffer.length+"\0").update(buffer).digest("hex");
+  assert.equal(ver,sha.slice(0,8),path);
+ }
+});
 const contar=text=>M.paso(M.inicial(),text);
 test("pide contexto sin inventar una etapa",()=>{
  for(const text of ["Ayuda","No sé qué hacer","El cliente aún no responde","Mi proyecto está paralizado"]){

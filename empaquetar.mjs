@@ -1,6 +1,6 @@
 import {readFileSync, writeFileSync} from "node:fs";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-let html=read("index.html").replace('<link rel="stylesheet" href="estilos.css">',()=>"<style>"+read("estilos.css")+"</style>");
+let html=read("index.html").replace(/\?v=[a-f0-9]+(?=")/g,"").replace('<link rel="stylesheet" href="estilos.css">',()=>"<style>"+read("estilos.css")+"</style>");
 for(const file of ["lector.js","catalogo.js","etapas.js","orientador.js","app.js","chat.js"]){
  html=html.replace('<script src="'+file+'"></script>',()=>"<script>"+read(file)+"</script>");
 }
