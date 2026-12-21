@@ -1,0 +1,12 @@
+# Lista cerrada. Los archivos operativos y compilaciones quedan fuera.
+*
+!.gitignore
+!README.md
+!index.html
+!catalogo.js
+!lector.js
+!app.js
+!estilos.css
+!empaquetar.mjs
+!test.mjs
+!publicar.cmd
