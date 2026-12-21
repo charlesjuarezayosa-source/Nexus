@@ -2,9 +2,10 @@
 <html lang="es-PE"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#06080b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src https://login.microsoftonline.com https://graph.microsoft.com https://*.1drv.com https://1drv.com https://*.sharepoint.com https://sharepoint.com https://*.onedrive.com https://onedrive.com https://onedrive.live.com https://*.onedrive.live.com https://*.storage.live.com https://storage.live.com https://*.microsoftpersonalcontent.com https://microsoftpersonalcontent.com; base-uri 'none'; form-action 'none'">
 <title>IpCorp Perú | Asistente de proyectos</title>
-<link rel="stylesheet" href="estilos.css?v=16a5d939"></head>
+<link rel="stylesheet" href="estilos.css?v=a9f77177"></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
  <symbol id="microfono" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol>
@@ -22,13 +23,14 @@
  <span class="product">Asistente de proyectos</span>
  <span id="estado">Consulta local</span>
  <div id="inicio"><button id="elegir" aria-label="Seleccionar uno o dos Excel" title="Seleccionar uno o dos Excel para consultar o comparar"><svg class="icon" aria-hidden="true"><use href="#hoja"/></svg>Abrir Excel</button></div>
+ <button id="odOpen" aria-label="Abrir OneDrive" title="Consultar la carpeta de preconstrucción">OneDrive</button>
  <button id="cambiar" hidden><svg class="icon" aria-hidden="true"><use href="#hoja"/></svg>Abrir Excel</button>
 </div></header>
 <main>
 <input type="file" id="archivos" accept=".xlsx" multiple hidden>
 <div id="mensaje" role="status" hidden></div>
 <div id="panel">
-<nav aria-label="Secciones" id="secciones" hidden><button data-tab="asistente">Asistente</button><button data-tab="consulta" class="on">Actividades</button><button data-tab="ofertas">Alcances</button><button data-tab="origenes">Fuentes</button><button data-tab="cambios">Versiones</button><button data-tab="aportes">Aportes</button></nav>
+<nav aria-label="Secciones" id="secciones" hidden><button data-tab="asistente">Asistente</button><button data-tab="consulta" class="on">Actividades</button><button data-tab="ofertas">Alcances</button><button data-tab="origenes">Fuentes</button><button data-tab="cambios">Versiones</button><button data-tab="aportes">Aportes</button><button data-tab="onedrive">OneDrive</button></nav>
 <section id="asistente" class="portada">
 <div class="title"><h1>Asistente de proyectos</h1><button id="nuevo" hidden>Nueva conversación</button></div>
 <div id="saludo">
@@ -111,6 +113,31 @@
  <aside id="ruta" aria-label="Orientación del proyecto" aria-live="polite"></aside>
 </div>
 </section>
+<section id="onedrive" hidden>
+ <div class="title"><h1>Documentos de OneDrive</h1><button id="odReturn">Volver al asistente</button></div>
+ <p>IpCorp Perú - Base maestra de preconstrucción. Consulta los documentos de la carpeta autorizada, inventaría archivos y carga la última base maestra o compara sus dos últimas versiones.</p>
+ <div class="odConnectGrid">
+  <article><h2>OneDrive sincronizado</h2><p>Si tienes OneDrive sincronizado en tu equipo, selecciona la carpeta completa en el explorador. No requiere configurar Microsoft Graph.</p>
+   <input type="file" id="odLocal" webkitdirectory multiple hidden><button class="main" id="odLocalPick">Seleccionar carpeta sincronizada</button>
+   <p class="muted">Selecciona «IpCorp Perú - Base maestra de preconstrucción», no una subcarpeta. Para actualizar, vuelve a seleccionarla.</p></article>
+  <article><h2>Conexión directa a OneDrive</h2><p>Accede a tu cuenta personal de Microsoft, sin subir archivos a GitHub. Requiere una aplicación registrada en Microsoft Entra.</p>
+   <label for="odClient">ID de aplicación (cliente)<input id="odClient" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxlength="36" autocomplete="off" spellcheck="false"></label>
+   <button class="main" id="odConnect">Conectar con Microsoft</button> <button id="odCancel" hidden>Cancelar conexión</button>
+   <details class="odSetup"><summary>Configurar aplicación Microsoft (una sola vez)</summary><ol><li>Abre el <a href="https://entra.microsoft.com/" target="_blank" rel="noopener noreferrer">centro de administración Microsoft Entra</a> y registra una aplicación compatible con cuentas personales.</li><li>En autenticación, añade plataforma <strong>Single-page application (SPA)</strong> con esta URI: <code id="odRedirect"></code></li><li>Agrega a Microsoft Graph el permiso delegado <strong>Files.Read</strong>. No crees secretos ni concedas escritura.</li><li>Copia el ID de aplicación (cliente) y vuelve aquí.</li></ol></details>
+  </article>
+ </div>
+ <p class="note" id="odStatus" role="status" aria-live="polite">Selecciona una modalidad de lectura. El asistente y la carga local funcionan sin conexión a OneDrive.</p>
+ <div id="odBrowser" hidden>
+  <div class="block odToolbar">
+   <div><small id="odConnection"></small><p id="odPath"></p><p id="odVersionInfo" class="muted"></p></div>
+   <div class="odActions"><button id="odRefresh">Actualizar carpeta</button><button id="odDisconnect">Desconectar</button></div>
+   <div class="odActions"><button class="main" id="odLatest">Cargar última versión</button><button id="odCompare">Comparar dos últimas versiones</button><button id="odScan">Inventariar subcarpetas</button><button id="odExport" disabled>Exportar inventario CSV</button></div>
+  </div>
+  <div class="odFilters"><button id="odBack" hidden>Subir un nivel</button><input id="odFilter" type="search" placeholder="Filtrar nombre, ruta o tipo…" aria-label="Filtrar documentos"><span id="odCount" class="muted" aria-live="polite"></span></div>
+  <div id="odList"></div><button id="odMore" hidden>Mostrar más</button>
+ </div>
+ <p class="muted">Solo lectura: el acceso delegado Files.Read permite leer los archivos de la cuenta; la aplicación consulta únicamente la carpeta definida y sus descendientes directos, sin seguir accesos directos a otras ubicaciones. No se guardan tokens, contraseñas ni documentos en GitHub. La clasificación se basa en nombres, no sustituye una revisión técnica.</p>
+</section>
 <section id="consulta" hidden><div class="title"><h1>Catálogo de preconstrucción</h1><button id="limpiar">Limpiar filtros</button></div>
 <div class="filters"><input id="q" type="search" aria-label="Buscar" placeholder="Buscar actividad, entregable, cláusula o ID…"><select id="fase" aria-label="Fase"></select><select id="tema" aria-label="Especialidad"></select><select id="dominio" aria-label="Dominio"></select><select id="fuente" aria-label="Fuente"></select></div>
 <div class="layout"><aside><div class="head"><b id="total" aria-live="polite"></b><button id="csv">Exportar CSV</button></div><div id="resultados"></div><div class="head"><button id="antes">Anterior</button><span id="pagina"></span><button id="sigue">Siguiente</button></div></aside><article id="ficha" tabindex="-1"></article></div>
@@ -125,5 +152,6 @@
 <button class="main">Descargar propuesta JSON</button></form><p id="feedback" role="status">La propuesta se guarda en tu equipo. Su incorporación a la base requiere revisión documental.</p></section>
 </div></main>
 <footer><span>IpCorp Perú</span><span>Orientación preliminar. Valida las decisiones con los responsables del proyecto.</span></footer>
-<script src="lector.js?v=4ba1224a"></script><script src="catalogo.js?v=d79b0806"></script><script src="etapas.js?v=7642f404"></script><script src="orientador.js?v=1067b6c3"></script><script src="app.js?v=c6e5a9c1"></script><script src="voz.js?v=c6025eaa"></script><script src="chat.js?v=153e0184"></script>
+<script src="lector.js?v=4ba1224a"></script><script src="catalogo.js?v=d79b0806"></script><script src="etapas.js?v=7642f404"></script><script src="orientador.js?v=1067b6c3"></script><script src="app.js?v=b5537448"></script><script src="voz.js?v=c6025eaa"></script><script src="chat.js?v=153e0184"></script>
+<script src="onedrive.js?v=bd19970b"></script><script src="onedrive-ui.js?v=0c892204"></script>
 </body></html>

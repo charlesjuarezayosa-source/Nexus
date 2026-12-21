@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es-PE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Conexión OneDrive · IpCorp Perú</title><style>body{font:16px/1.6 system-ui,sans-serif;background:#0b0f14;color:#e0eaf2;max-width:560px;margin:12vh auto;padding:24px}h1{color:#47d4ec}p{max-width:45ch}</style></head>
+<body><h1>Conexión OneDrive</h1><p id="status" role="status">Regresando al asistente de IpCorp Perú…</p><script>
+"use strict";
+(()=>{
+ const params=new URLSearchParams(location.search),state=params.get("state"),code=params.get("code"),error=params.get("error");
+ history.replaceState(null,"",location.pathname);
+ const status=document.getElementById("status");
+ if(!state||!/^[A-Za-z0-9_-]{43}$/.test(state)||typeof BroadcastChannel==="undefined"){
+  status.textContent="No se identificó una solicitud válida. Cierra esta pestaña e inicia la conexión desde el asistente.";return;
+ }
+ const channel=new BroadcastChannel("ipcorp-od-"+state);
+ channel.postMessage({state,code:code||"",error:error||(!code?"missing_code":"")});
+ status.textContent="Respuesta de Microsoft entregada. Si esta pestaña no se cierra, ciérrala y vuelve al asistente.";
+ setTimeout(()=>{channel.close();window.close()},500);
+})();
+</script></body></html>

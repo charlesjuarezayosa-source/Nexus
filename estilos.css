@@ -194,3 +194,30 @@ select{height:48px;padding-block:5px;text-overflow:ellipsis;font-family:Arial,sa
  .accionesVoz{width:100%;justify-content:space-between}
  #dictar{padding-inline:10px}
 }
+
+
+/* OneDrive: misma experiencia visual, con controles de lectura independientes. */
+.odConnectGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#onedrive h2{font-size:20px;margin:0 0 12px}
+#onedrive p{max-width:none}
+#odClient{width:100%;margin:6px 0 14px;font-family:var(--mono)}
+.odSetup{margin-top:16px;color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.odSetup summary{cursor:pointer;color:var(--accent)}
+.odSetup li{margin-block:8px}
+.odSetup code{display:block;margin-top:6px;overflow-wrap:anywhere;color:var(--bright)}
+#onedrive a{color:var(--accent)}
+.odToolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.odToolbar .odActions:last-child{grid-column:1/-1}
+.odActions,.odFilters,.odRowActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.odActions button{margin:0}
+#odPath{font-weight:600;margin:6px 0;overflow-wrap:anywhere}
+#odVersionInfo{margin:4px 0}
+.odFilters{margin:18px 0}
+#odFilter{flex:1;min-width:140px}
+#odList td:first-child{min-width:220px;overflow-wrap:anywhere}
+#odList td:last-child{min-width:115px}
+#odMore{margin-top:16px}
+.odFolder{font-weight:650;color:var(--accent)}
+.odLink{white-space:nowrap;font-size:13px}
+@media(max-width:780px){.odConnectGrid,.odToolbar{grid-template-columns:1fr}.odToolbar .odActions:last-child{grid-column:auto}.odToolbar .odActions{flex-wrap:wrap}}
+@media(max-width:575px){.bar{flex-wrap:wrap;padding-block:9px;gap:8px}.bar .brand{margin-right:auto}#inicio,#cambiar{margin-left:0}.bar button{font-size:12px;padding:8px}.odConnectGrid{gap:12px}#onedrive .title{gap:8px;align-items:center}#onedrive .title h1{font-size:23px}}

@@ -14,7 +14,7 @@ function options(node,items,empty){
  for(const [key,name] of items)node.add(new Option(name,key));
 }
 const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")).map(x=>[x,x]);
-let db,old,rows=[],page=0,selected,subset=null,busy=false;
+let db,old,rows=[],page=0,selected,subset=null,busy=false,dbSource="Local";
 const size=15;
 function tab(id){
  if(id!=="asistente")Asistente.silenciar();
@@ -26,20 +26,26 @@ function tab(id){
 }
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>tab(b.dataset.tab);
 function message(s){txt("mensaje",s);$("mensaje").hidden=!s}
-async function load(files){
- if(!files.length||busy)return;
+async function load(files,source="Local"){
+ if(!files.length||busy)return false;
  busy=true;
  try{
    if(files.length>2||files.some(f=>!f.name.toLowerCase().endsWith(".xlsx")))throw Error("Elige uno o dos archivos .xlsx.");
    const list=[];
    for(const f of files){
      const data=await Lector.leer(f,name=>message("Leyendo "+name+" en "+f.name+"…"));
-     list.push(Catalogo.build(data));
+     const parsed=Catalogo.build(data);
+     // Los nombres ayudan a elegir en OneDrive; manda la versión interna del libro.
+     if(source.startsWith("OneDrive")){
+       const match=f.name.match(/_v(\d+)\.xlsx$/i);
+       if(!match||Number(match[1])!==Number(parsed.version.slice(1)))throw Error("El nombre no coincide con la versión interna del libro: "+f.name);
+     }
+     list.push(parsed);
    }
    list.sort((a,b)=>+b.version.slice(1)- +a.version.slice(1));
    const nuevo=Catalogo.prepare(list[0],list[1]);
-   db=nuevo;old=list[1];mount();message("");
- }catch(e){message("No se pudo abrir la selección. "+e.message+(db?" Se conserva la consulta anterior.":""))}
+   db=nuevo;old=list[1];dbSource=source;mount();message("");return true;
+ }catch(e){message("No se pudo abrir la selección. "+e.message+(db?" Se conserva la consulta anterior.":""));return false}
  finally{busy=false;$("archivos").value=""}
 }
 $("archivos").onchange=e=>load([...e.target.files]);
@@ -48,7 +54,7 @@ document.ondragover=e=>e.preventDefault();
 document.ondrop=e=>{e.preventDefault();load([...e.dataTransfer.files])};
 function mount(){
  $("inicio").hidden=true;$("secciones").hidden=false;$("cambiar").hidden=false;
- txt("estado",db.version+" · Local");
+ txt("estado",db.version+" · "+dbSource);
  const aa=db.d.Actividades;
  const fases=new Map(aa.map(a=>[a[5],a[5]+"  "+a[6]]));
  options($("fase"),[...fases].sort(),"Todas las fases");

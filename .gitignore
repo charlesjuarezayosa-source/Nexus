@@ -14,3 +14,6 @@
 !empaquetar.mjs
 !test.mjs
 !publicar.cmd
+!onedrive.js
+!onedrive-ui.js
+!onedrive-callback.html

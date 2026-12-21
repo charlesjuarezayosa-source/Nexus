@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 test("cada recurso publicado lleva su versión de contenido",()=>{
  const read=path=>readFileSync(new URL(path,import.meta.url));
  const assets=[...read("index.html").toString().matchAll(/(?:src|href)="([^"?]+)\?v=([a-f0-9]+)"/g)];
- assert.equal(assets.length,8);
+ assert.equal(assets.length,10);
  for(const [,path,ver] of assets){
   const buffer=read(path);
   const sha=createHash("sha1").update("blob "+buffer.length+"\0").update(buffer).digest("hex");
@@ -356,4 +356,127 @@ test("integración con modelo simulado: la sugerencia no altera las preguntas ni
  assert.match(h.$("pregunta").textContent,/validó/);
  await h.send("No");assert.match(h.$("pregunta").textContent,/Validación del hito pendiente/);
  assert.equal(h.modelCalls(),1);
+});
+
+// OneDrive: estas pruebas no usan credenciales ni expedientes reales.
+import OD from "./onedrive.js";
+import {webcrypto} from "node:crypto";
+const rootName=OD.ROOT;
+const bookName=n=>"IpCorp_Peru_Base_Maestra_Preconstruccion_v"+String(n).padStart(4,"0")+".xlsx";
+function localFile(relative,text="X"){
+ const f=new File([text],relative.split("/").at(-1),{lastModified:1700000000000});
+ Object.defineProperty(f,"webkitRelativePath",{value:rootName+"/"+relative});return f;
+}
+function localFixture(){
+ return [localFile("03 Base de datos/"+bookName(9)),localFile("03 Base de datos/"+bookName(10)),localFile("01 Originales/Cotizaciones/Cotización ficticia.pdf"),localFile("02 Metodologías/Guía.pdf"),localFile("04 Instrucciones/Informe ejemplo.docx")];
+}
+test("OneDrive sincronizado: raíz exacta, navegación por carpeta y versiones numéricas",async()=>{
+ const s=OD.local(localFixture()),root=await s.root(),children=await s.list(root);
+ assert.deepEqual(children.map(x=>x.name),["01 Originales","02 Metodologías","03 Base de datos","04 Instrucciones"]);
+ const books=await OD.versions(s,root);
+ assert.deepEqual(books.map(x=>OD.version(x.name)),[10,9]);assert.equal((await s.file(books[0])).name,bookName(10));
+ const original=(await s.list(children[0]))[0],doc=(await s.list(original))[0];
+ assert.equal(OD.category(doc),"Posible cotización");
+ await assert.rejects(s.file(doc),/Solo se importa/);
+ assert.throws(()=>OD.local([new File(["x"],"privado.xlsx")]),/Selecciona exactamente/);
+ s.disconnect();await assert.rejects(s.list(root),/no disponible/);
+});
+test("OneDrive: el inventario recorre subcarpetas y marca límites sin leer documentos",async()=>{
+ const s=OD.local(localFixture()),root=await s.root(),inv=await OD.inventory(s,root);
+ assert.equal(inv.items.length,5);assert.equal(inv.truncated,false);assert.ok(inv.items.some(x=>x.path.join("/").includes("Cotizaciones")));
+ const truncated=await OD.inventory(s,root,{limit:2});assert.equal(truncated.items.length,2);assert.equal(truncated.truncated,true);
+ assert.match(OD.csv(inv.items),/Posible cotización/);assert.match(OD.csv([{name:"=1+1",path:["=1+1"],size:1,id:"x"}]),/"'=1\+1"/);
+});
+test("OneDrive: PKCE usa estado aleatorio, S256 y permiso delegado de lectura",async()=>{
+ const request=await OD.pkce(webcrypto),other=await OD.pkce(webcrypto);
+ assert.notEqual(request.state,other.state);
+ const client="11111111-2222-3333-4444-555555555555",redirect="https://example.org/onedrive-callback.html";
+ const u=new URL(OD.authorizationURL(client,redirect,request));
+ assert.equal(u.origin,"https://login.microsoftonline.com");assert.equal(u.pathname,"/consumers/oauth2/v2.0/authorize");
+ assert.equal(u.searchParams.get("scope"),"https://graph.microsoft.com/Files.Read");assert.equal(u.searchParams.get("code_challenge_method"),"S256");
+ assert.equal(u.searchParams.get("state"),request.state);assert.equal(u.searchParams.get("code_challenge"),request.challenge);
+ assert.notEqual(request.verifier,request.challenge);assert.ok(!u.searchParams.has("client_secret"));
+ let called=0;const f=async(url,opt)=>{called++;assert.equal(new URL(url).pathname,"/consumers/oauth2/v2.0/token");assert.equal(opt.method,"POST");assert.equal(opt.body.get("code_verifier"),request.verifier);assert.ok(!opt.body.has("client_secret"));assert.equal(opt.body.get("scope"),OD.SCOPE);return new Response(JSON.stringify({token_type:"Bearer",access_token:"token-ficticio",refresh_token:"no-conservar",expires_in:3600}),{status:200})};
+ await assert.rejects(OD.exchange(f,client,redirect,request,{state:other.state,code:"x"}),/no coincide/);assert.equal(called,0);
+ const session=await OD.exchange(f,client,redirect,request,{state:request.state,code:"ficticio"});assert.equal(session.token,"token-ficticio");assert.equal(session.refresh_token,undefined);
+});
+function graphFixture(overrides={}){
+ const drive="drive-ficticio",root={id:"root-ipcorp",name:rootName,folder:{},parentReference:{driveId:drive}};
+ const dbFolder={id:"db",name:OD.DB,folder:{},parentReference:{id:root.id,driveId:drive}};
+ const docFolder={id:"docs",name:"01 Originales",folder:{},parentReference:{id:root.id,driveId:drive}};
+ const book=(id,n)=>({id,name:bookName(n),file:{mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},size:4,lastModifiedDateTime:"2026-01-01T00:00:00Z",eTag:"tag-"+id,parentReference:{id:"db",driveId:drive}});
+ const b1=book("old",9),b2=book("new",10);
+ const next="https://graph.microsoft.com/v1.0/drives/"+drive+"/items/db/children?$skiptoken=a";
+ const calls=[];
+ const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json"}});
+ const fetcher=async(url,opts)=>{
+  const u=new URL(url),path=decodeURIComponent(u.pathname);calls.push({url,opts});
+  if(u.origin!=="https://graph.microsoft.com"){
+   assert.equal(u.origin,"https://fake.files.1drv.com");assert.equal(opts.headers,undefined);assert.equal(opts.credentials,"omit");return new Response("book",{status:200});
+  }
+  assert.equal(opts.method,"GET");assert.equal(opts.headers.Authorization,"Bearer token-ficticio");
+  if(path==="/v1.0/me/drive/root:/"+rootName)return response(root);
+  if(path==="/v1.0/me/drive/items/root-ipcorp/children")return response({value:[docFolder,dbFolder,{id:"shortcut",name:"Otra cuenta",remoteItem:{folder:{}},folder:{}}]});
+  if(path==="/v1.0/me/drive/items/db/children")return response({value:[b1],"@odata.nextLink":overrides.next||next});
+  if(path==="/v1.0/drives/"+drive+"/items/db/children")return response({value:[b2],"@odata.nextLink":overrides.repeat?next:undefined});
+  if(path==="/v1.0/me/drive/items/docs/children")return response({value:[]});
+  if(path==="/v1.0/me/drive/items/new")return response({...b2,eTag:overrides.tag||b2.eTag,parentReference:overrides.parent||b2.parentReference,"@microsoft.graph.downloadUrl":overrides.download||"https://fake.files.1drv.com/download-token"});
+  return response({},404);
+ };
+ const s=OD.cloud({token:"token-ficticio",expires:Date.now()+60000},fetcher);
+ return {s,calls,root};
+}
+test("Graph: solo GET dentro de la carpeta, paginación y descarga sin enviar el token al host de archivos",async()=>{
+ const {s,calls}=graphFixture(),root=await s.root();
+ assert.deepEqual((await s.list(root)).map(x=>x.name),["01 Originales","03 Base de datos"]);
+ const books=await OD.versions(s,root);assert.deepEqual(books.map(x=>OD.version(x.name)),[10,9]);
+ const f=await s.file(books[0]);assert.equal(f.name,bookName(10));assert.equal(await f.text(),"book");
+ assert.ok(calls.some(x=>x.url.includes("$skiptoken")));
+ assert.ok(calls.filter(x=>x.url.startsWith("https://graph.microsoft.com")).every(x=>x.opts.method==="GET"));
+ await assert.rejects(s.list({id:"otras-carpetas"}),/carpeta autorizada/);
+ await assert.rejects(s.file({id:"secreto"}),/carpeta autorizada/);
+ s.disconnect();await assert.rejects(s.root(),/expiró/);
+});
+test("Graph: rechaza paginación hacia otro host, carpeta ajena o bucle",async()=>{
+ for(const overrides of [{next:"https://otro.example/v1.0/me/drive/items/db/children"},{next:"https://graph.microsoft.com/v1.0/me/drive/root/children"},{repeat:true}]){
+  const {s,calls}=graphFixture(overrides),root=await s.root();
+  await assert.rejects(OD.versions(s,root),/paginación|Paginación|destino permitido/);
+  assert.ok(calls.every(x=>x.url.startsWith("https://graph.microsoft.com")));
+ }
+});
+test("Graph: rechaza descarga insegura, archivo movido y revisión cambiada",async()=>{
+ for(const overrides of [{download:"https://files.exfiltracion.example/a"},{tag:"otra-revision"},{parent:{id:"otro",driveId:"drive-ficticio"}}]){
+  const {s,calls}=graphFixture(overrides),root=await s.root(),books=await OD.versions(s,root);
+  await assert.rejects(s.file(books[0]),/URL de descarga segura|cambió/);
+  assert.ok(calls.every(x=>x.url.startsWith("https://graph.microsoft.com")));
+ }
+});
+test("Graph: la desconexión y la expiración impiden peticiones",async()=>{
+ let called=0;
+ const s=OD.cloud({token:"ficticio",expires:Date.now()-1},()=>{called++;throw Error("No debería acceder")});
+ await assert.rejects(s.root(),/expiró/);assert.equal(called,0);
+});
+test("La carpeta sincronizada impide seleccionar versiones ambiguas o una base fuera de 03 Base de datos",async()=>{
+ const s=OD.local([localFile("03 Base de datos/"+bookName(12)),localFile("03 Base de datos/IpCorp_Peru_Base_Maestra_Preconstruccion_v12.xlsx"),localFile("01 Originales/"+bookName(11))]);
+ const root=await s.root();await assert.rejects(OD.versions(s,root),/duplicados/);
+ const folders=await s.list(root);const wrong=(await s.list(folders.find(x=>x.name==="01 Originales")))[0];
+ await assert.rejects(s.file(wrong),/Solo se importa/);
+});
+test("Integración de la interfaz OneDrive: seleccionar carpeta, leer ambos libros, exportar y desconectar",async()=>{
+ const nodes={},loaded=[],downloads=[],tabs=[];
+ const node=(tag="",value="")=>({tag,textContent:value??"",value:"",children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=[...x]},querySelectorAll(){return []},click(){}});
+ const $=id=>nodes[id]??=node(id);
+ const env={OneDrive:OD,$,txt:(id,text)=>$(id).textContent=text,el:node,btn:(text,fn)=>Object.assign(node("button",text),{onclick:fn}),table:(_h,rows)=>Object.assign(node("table"),{children:rows.flat()}),
+  location:{protocol:"file:",href:"file:///index.html"},document:{body:{dataset:{portable:"true"}}},tab:id=>tabs.push(id),load:async(files,source)=>{loaded.push({files:files.map(f=>f.name),source});return true},
+  download:(name,type,data)=>downloads.push({name,data}),setTimeout,clearTimeout};
+ runInNewContext(readFileSync(new URL("onedrive-ui.js",import.meta.url),"utf8"),env);
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ $("odOpen").onclick();assert.deepEqual(tabs,["onedrive"]);assert.ok($("odConnect").disabled);
+ $("odLocal").files=localFixture();$("odLocal").onchange();await flush();await flush();
+ assert.equal($("odBrowser").hidden,false);assert.match($("odVersionInfo").textContent,/v0010/);
+ $("odCompare").onclick();await flush();await flush();
+ assert.deepEqual(Array.from(loaded[0].files),[bookName(10),bookName(9)]);assert.equal(loaded[0].source,"OneDrive sincronizado");
+ $("odScan").onclick();await flush();await flush();
+ $("odExport").onclick();assert.match(downloads[0].data,/Cotización ficticia/);
+ $("odDisconnect").onclick();assert.equal($("odBrowser").hidden,true);assert.ok($("odLatest").disabled);
 });

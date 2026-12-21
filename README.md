@@ -23,15 +23,32 @@ Si el navegador ofrece la [API de modelo local en español](https://developer.ch
 5. En **Fuentes**, consulta la cobertura, la revisión y los registros, incluso aquellos sin una actividad enlazada. **Versiones** muestra diferencias por clave, detecta filas fuera del filtro y distingue las afinidades metodológicas.
 6. En **Aportes**, documenta una precisión con su evidencia y localizador. Descarga el JSON y entrégalo para revisión interna antes de incorporarlo a un lote. Los borradores sin descargar se pierden al cerrar.
 
+## OneDrive · primera integración (solo lectura)
+
+Abre **OneDrive** en la barra superior. Se trabaja exclusivamente con la carpeta `IpCorp Perú - Base maestra de preconstrucción` y sus descendientes. La aplicación no publica información de la cuenta ni escribe en OneDrive.
+
+Hay dos modalidades:
+
+1. **OneDrive sincronizado.** Con OneDrive de escritorio previamente sincronizado, pulsa **Seleccionar carpeta sincronizada** y elige la carpeta raíz indicada (no `03 Base de datos`). La selección se lee en tu dispositivo. Para actualizar la vista, vuelve a seleccionar la carpeta. Los archivos que estén solo en la nube pueden requerir que OneDrive los descargue antes de abrirlos. Los navegadores que no permitan selección de carpetas todavía pueden usar **Abrir Excel**.
+2. **Conexión directa.** Requiere registrar una aplicación en [Microsoft Entra](https://entra.microsoft.com/). Utiliza la cuenta personal propietaria de la carpeta; registra una aplicación compatible con cuentas personales de Microsoft. En Autenticación agrega **Single-page application (SPA)** y registra exactamente `https://charlesjuarezayosa-source.github.io/asistente_de_proyectos/onedrive-callback.html`. Agrega exclusivamente el permiso delegado Microsoft Graph `Files.Read`, copia el Application (client) ID, pégalo en la sección OneDrive y pulsa **Conectar con Microsoft**. Inicia sesión y autoriza desde la ventana oficial. No se necesita secreto de cliente ni permiso de escritura. Sigue la [guía de registro](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) y la [guía de PKCE para SPA](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow). Si no cuentas con un directorio de Entra o autorización para registrar aplicaciones, usa la modalidad sincronizada mientras el responsable de identidad habilita el registro. La conexión directa requiere HTTPS, ventana emergente y un navegador con BroadcastChannel y Web Crypto. La versión portátil solo permite la modalidad sincronizada y la carga local.
+
+Una vez seleccionada la fuente:
+- Navega por las carpetas, filtra nombres/rutas y consulta tamaño y modificación. Los accesos directos a otras ubicaciones no se siguen.
+- **Cargar última versión** o **Comparar dos últimas versiones**: busca en `03 Base de datos` los libros `IpCorp_Peru_Base_Maestra_Preconstruccion_vNNNN.xlsx` por versión numérica del nombre. El lector comprueba la versión interna, referencias y estructura antes de reemplazar la consulta actual.
+- **Inventariar subcarpetas**: consulta metadatos (máximo 100 carpetas o 5000 archivos), con clasificación orientativa por nombre. El inventario no extrae ni resume documentos y marca los resultados parciales. **Exportar inventario CSV** descarga los metadatos en tu equipo.
+- **Desconectar** elimina el token, las referencias e inventario de la fuente en memoria; una base ya cargada permanece disponible hasta recargar o abrir otra. No revoca autorizaciones en Microsoft. Si el token vence, vuelve a conectar. No se conservan tokens entre recargas ni se pide acceso sin conexión.
+
+El permiso delegado Files.Read autoriza lectura de los archivos de la cuenta, no un permiso limitado a una sola carpeta. El código limita las consultas a la ruta definida, a los elementos obtenidos dentro de ella y a los hosts de Microsoft. Solo descarga libros seleccionados y usa los enlaces efímeros de Graph sin transferirles el token. Los metadatos e inventarios pueden contener nombres internos: consérvalos dentro de los medios autorizados. Esta etapa no incluye sincronización automática en segundo plano, extracción OCR/IA de cotizaciones e informes, escritura de la base, ni persistencia multiusuario.
+
 ## Alcance y protección
 
-El navegador procesa los archivos en memoria. La aplicación no ejecuta macros ni sincroniza OneDrive. Conserva las exportaciones dentro de los medios autorizados de la empresa. Los CSV son consultas derivadas y los JSON contienen propuestas. Ninguno sustituye la base maestra. Los aportes no evalúan proyectos ni se envían automáticamente.
+El navegador procesa los archivos en memoria. La aplicación no ejecuta macros, no modifica archivos de OneDrive ni sincroniza en segundo plano. Conserva las exportaciones dentro de los medios autorizados de la empresa. Los CSV son consultas derivadas y los JSON contienen propuestas. Ninguno sustituye la base maestra. Los aportes no evalúan proyectos ni se envían automáticamente.
 
 El lector se diseñó para el formato de IpCorp Perú con encabezados en la fila 6. Lee diez hojas mediante sus nombres y relaciones OOXML. Para búsquedas utiliza el localizador completo de Registros. Una referencia de origen se identifica por actividad, registro, fuente y tipo de vínculo. Una actividad previa con varias referencias adicionales se cuenta una sola vez. La comparación por clave no mide ediciones de texto dentro de una misma clave.
 
 Para restaurar notas en pantalla se exige el mismo ID y coincidencia de campos de control entre ambas ediciones. Si falta la nota de un registro se consulta Alcances por ID. El programa no corrige hipervínculos ni modifica archivos de Excel. El control de referencias es parcial y no sustituye el cotejo con los originales.
 
-Usa únicamente archivos internos de confianza. Se admiten libros sin contraseña, con ZIP estándar de hasta 32 MiB comprimidos, 40 MiB por componente y 150 MiB expandidos. Se necesita un navegador con DecompressionStream para deflate-raw. La política de contenido bloquea las conexiones de datos del código de la página. El dictado del navegador puede usar su propio servicio de voz y el contenido del Excel se presenta como texto. No incluyas archivos de trabajo, datos personales, enlaces privados, secretos ni informes reales en Git.
+Usa únicamente archivos internos de confianza. Se admiten libros sin contraseña, con ZIP estándar de hasta 32 MiB comprimidos, 40 MiB por componente y 150 MiB expandidos. Se necesita un navegador con DecompressionStream para deflate-raw. La política de contenido permite conexiones exclusivamente a Microsoft Identity, Graph y hosts Microsoft de descarga para la modalidad directa; sin conexión autorizada no se envían documentos. La versión portátil bloquea las conexiones de datos. El dictado del navegador puede usar su propio servicio de voz y el contenido del Excel se presenta como texto. No incluyas archivos de trabajo, datos personales, enlaces privados, secretos ni informes reales en Git.
 
 ## Desarrollo
 
@@ -39,6 +56,7 @@ Usa únicamente archivos internos de confianza. Se admiten libros sin contraseñ
 - **catalogo.js** valida, indexa, compara y agrupa la evidencia.
 - **etapas.js**, **orientador.js**, **voz.js** y **chat.js** contienen ejemplos, clasificación, diálogo y enlace opcional al modelo local.
 - **app.js**, **index.html** y **estilos.css** implementan la interfaz.
+- **onedrive.js**, **onedrive-ui.js**, **onedrive-callback.html** implementan fuentes de solo lectura, autorización PKCE, inventario y selección de libros. Las pruebas de Graph usan respuestas sintéticas; la autorización real requiere una aplicación registrada.
 - Ejecuta `node --test test.mjs` con Node.js 22 o posterior para las pruebas de reglas de negocio y regresiones del diálogo.
 - Ejecuta `node empaquetar.mjs` para crear la versión portátil en un solo HTML sin datos. El proyecto no necesita paquetes de terceros.
 - En cada entrega, prueba la carga de una edición, la comparación de dos, búsquedas con y sin tildes, los localizadores completos, una fuente sin dato, las exportaciones y el rechazo de un archivo inválido.
