@@ -46,7 +46,7 @@ $("elegir").onclick=$("cambiar").onclick=()=>$("archivos").click();
 document.ondragover=e=>e.preventDefault();
 document.ondrop=e=>{e.preventDefault();load([...e.dataTransfer.files])};
 function mount(){
- $("inicio").hidden=true;$("panel").hidden=false;$("cambiar").hidden=false;
+ $("inicio").hidden=true;$("secciones").hidden=false;$("cambiar").hidden=false;
  txt("estado",db.version+" · Local");
  const aa=db.d.Actividades;
  const fases=new Map(aa.map(a=>[a[5],a[5]+"  "+a[6]]));
@@ -57,7 +57,10 @@ function mount(){
  options($("actividad"),aa.map(a=>[a[1],a[1]+" · "+a[2]]),"Proponer una actividad nueva");
  options($("caso"),unique(db.d.Alcances.map(s=>s[2])));
  $("buscarFuente").value="";$("aporte").reset();txt("feedback","Descarga cada aporte antes de cerrar. El Excel permanece intacto.");
- reset();servicio();fuentes();balance();tab("consulta");
+ reset();servicio();fuentes();balance();
+ const active=Asistente.activo()&&!$("asistente").hidden;
+ Asistente.refrescar();
+ tab(active?"asistente":"consulta");
 }
 function reset(ids=null){
  for(const k of ["q","fase","tema","dominio","fuente"])$(k).value="";
