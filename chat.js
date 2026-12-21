@@ -23,7 +23,7 @@ const Asistente=(()=>{
     mode=true;
     info("IA generativa local · Disponible","El modelo del navegador se iniciará con tu mensaje. El Excel se consulta por separado.");
    }else if(["downloadable","downloading"].includes(status)){
-    activar.hidden=false;
+    activar.hidden=false;$("modo").open=true;
     info(offline,"Opcional. El navegador puede descargar un modelo generativo de varios GB. Usa una conexión adecuada.");
    }
   }catch{}
@@ -99,9 +99,10 @@ const Asistente=(()=>{
  }
  function dibujar(){
   const s=estado,started=s.turns.length>0;
+  $("asistente").classList.toggle("portada",!started&&!loading);
   $("nuevo").hidden=!started&&!loading;$("saludo").hidden=started||loading;
   txt("etiqueta",started?"Tu respuesta":"Tu situación");
-  input.placeholder=started?"Escribe tu respuesta o añade un cambio…":"Estamos comparando tres ofertas y una no detalla las exclusiones…";
+  input.placeholder=started?"Escribe tu respuesta o añade un cambio…":"Describe la situación de tu proyecto…";
   const list=$("historia");list.replaceChildren();
   for(const turn of s.turns){
    if(turn.q)list.append(el("p",turn.q,"consultaIA"));
@@ -138,7 +139,7 @@ const Asistente=(()=>{
     info("IA generativa local · Activa","Modelo del navegador y clasificación guiada. Verifica las sugerencias.");
    }catch{
     if(id!==generation)return;
-    mode=false;
+    mode=false;$("modo").open=true;
     info("IA local · Clasificador","El modelo generativo no respondió. Continúa con la orientación guiada.");
    }finally{clearTimeout(timer)}
   }
@@ -157,11 +158,19 @@ const Asistente=(()=>{
   generation++;controller?.abort();session?.destroy();session=null;loading=false;
   estado=M.inicial();input.value="";dibujar();input.focus();
  };
- for(const [label,value] of [
-  ["Comparar cotizaciones","Tengo tres cotizaciones de estudio de suelos. Una no indica si incluye la reposición del pavimento."],
-  ["Revisión municipal","Ingresamos el anteproyecto a revisión municipal y estamos esperando una respuesta."],
-  ["Coordinar planos","Estamos coordinando los planos de estructuras y hay interferencias con las instalaciones."]
- ])$("ejemplos").append(btn(label,()=>{input.value=value;input.focus()}));
+ function icon(name){
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),use=document.createElementNS(ns,"use");
+  svg.setAttribute("class","icon");svg.setAttribute("aria-hidden","true");
+  use.setAttribute("href","#"+name);svg.append(use);return svg;
+ }
+ for(const [label,glyph,value] of [
+  ["Comparar cotizaciones","costo","Tengo tres cotizaciones de estudio de suelos. Una no indica si incluye la reposición del pavimento."],
+  ["Revisión municipal","municipio","Ingresamos el anteproyecto a revisión municipal y estamos esperando una respuesta."],
+  ["Coordinar planos","planos","Estamos coordinando los planos de estructuras y hay interferencias con las instalaciones."]
+ ]){
+  const ejemplo=btn(label,()=>{input.value=value;input.focus()});
+  ejemplo.prepend(icon(glyph));ejemplo.append(icon("subir"));$("ejemplos").append(ejemplo);
+ }
  dibujar();detectar();
  return {refrescar:resumen,activo:()=>estado.turns.length>0||loading};
 })();
