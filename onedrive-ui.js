@@ -4,7 +4,7 @@
 (()=>{
  const O=OneDrive;
  let source=null,root=null,current=null,stack=[],items=[],inventory=null,view="folder",busyOD=false,shown=100,cancelAuth=null;
- const redirect=location.protocol==="https:"?new URL("onedrive-callback.html",location.href).href:"https://charlesjuarezayosa-source.github.io/asistente_de_proyectos/onedrive-callback.html";
+ const redirect=location.protocol==="https:"?new URL("onedrive-callback.html",location.href).href:"https://charlesjuarezayosa-source.github.io/Nexus/onedrive-callback.html";
  const cloudReady=location.protocol==="https:"&&!document.body.dataset.portable&&typeof BroadcastChannel!=="undefined"&&!!crypto.subtle;
  const status=text=>txt("odStatus",text);
  const date=value=>{const d=new Date(value);return value&&Number.isFinite(d.valueOf())?d.toLocaleString("es-PE"):"—"};
