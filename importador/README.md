@@ -20,6 +20,7 @@ uv run --python 3.12 --with-requirements requirements.txt --with pgserver python
 
 - Las hojas y los encabezados de la fila 6 son exactamente los esperados.
 - Cada hoja tiene las filas que declara `Diccionario`, y la base guarda esas mismas.
+- El título, la nota y los encabezados de cada hoja se guardan en `sheet_context`.
 - Las referencias entre hojas existen (claves foráneas). Si algo falla, no se carga nada.
 - Cargar otra vez el mismo archivo no cambia nada. Un archivo distinto con la misma versión se rechaza salvo con `--reemplazar`.
 

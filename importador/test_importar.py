@@ -15,7 +15,31 @@ from openpyxl.worksheet.table import Table
 
 import importar
 
-SCHEMA = Path(__file__).parent.parent / "supabase" / "migrations" / "20261224000000_catalogo.sql"
+MIGRATIONS = sorted((Path(__file__).parent.parent / "supabase" / "migrations").glob("*.sql"))
+
+# Piezas de Supabase que usan las migraciones: roles, auth.users y auth.uid.
+SUPABASE = """
+drop schema if exists public, auth, private cascade;
+create schema public;
+grant usage on schema public to public;
+do $$ begin
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+exception when duplicate_object then null;
+end $$;
+create schema auth;
+create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as
+  $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+grant usage on schema auth to anon, authenticated;
+"""
+
+
+def apply_schema(conn):
+    conn.execute(SUPABASE)
+    for migration in MIGRATIONS:
+        conn.execute(migration.read_text(encoding="utf-8"))
 
 # Una fila coherente por hoja; las columnas no citadas quedan vacías.
 ROWS = {
@@ -49,6 +73,7 @@ def build_workbook(path, change=None):
     wb.remove(wb.active)
     for name, table, spec in importar.SHEETS:
         ws = wb.create_sheet(name)
+        ws["B2"], ws["B5"] = f"Título de {name}", f"Cómo leer {name}"
         for col, (header, column, _) in enumerate(spec, importar.FIRST_COL):
             ws.cell(importar.HEADER_ROW, col, header)
             if table != "dictionary":
@@ -77,8 +102,7 @@ class ImporterTest(unittest.TestCase):
 
     def setUp(self):
         self.conn = psycopg.connect(self.url, autocommit=True)
-        self.conn.execute("drop schema public cascade; create schema public")
-        self.conn.execute(SCHEMA.read_text(encoding="utf-8"))
+        apply_schema(self.conn)
         self.book = self.dir / "libro_v0001.xlsx"
         build_workbook(self.book)
 
@@ -97,6 +121,17 @@ class ImporterTest(unittest.TestCase):
         for table, total in counts.items():
             self.assertEqual(self.scalar(f"select count(*) from {table}"), total, table)
         self.assertEqual(self.scalar("select urls->>'title' from sources"), "https://example.test/documento")
+
+    def test_sheet_context_is_kept(self):
+        build_workbook(self.book, lambda wb: wb["Fases"].__setitem__("H7", "Nota suelta"))
+        importar.load(self.conn, self.book)
+        row = self.conn.execute("select title, note, columns->>'riba_stages', other_cells->>'H7' "
+                                "from sheet_context where sheet_name = 'Fases'").fetchone()
+        self.assertEqual(row, ("Título de Fases", "Cómo leer Fases", "Etapas RIBA afines", "Nota suelta"))
+
+    def test_dates_written_as_excel_numbers_are_read(self):
+        self.assertEqual(importar.convert(46023.5, "utc"), dt.datetime(2026, 1, 1, 12, tzinfo=dt.timezone.utc))
+        self.assertEqual(importar.convert(46023, "date"), dt.date(2026, 1, 1))
 
     def test_every_table_has_row_level_security(self):
         self.assertEqual(self.scalar("select count(*) from pg_tables where schemaname = 'public' "
@@ -130,7 +165,7 @@ class ImporterTest(unittest.TestCase):
             wb["Fases"].add_table(Table(displayName="BD_fases", ref="B6:E7"))
             wb["Diccionario"]["F8"] = 2  # fila de Fases en el diccionario
         build_workbook(self.book, short_table)
-        _, _, data, warnings = importar.read_workbook(self.book)
+        _, _, data, _, warnings = importar.read_workbook(self.book)
         self.assertEqual(len(data["phases"]), 2)
         self.assertTrue(any("termina en E7" in w for w in warnings))
 

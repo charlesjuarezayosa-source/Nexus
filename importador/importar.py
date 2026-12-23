@@ -18,6 +18,7 @@ from pathlib import Path
 
 import openpyxl
 from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.utils.datetime import from_excel
 
 HEADER_ROW = 6
 FIRST_COL = 2  # la columna A queda vacía en todas las hojas
@@ -113,6 +114,9 @@ class ImportFailure(Exception):
 def convert(value, kind):
     if value is None or value == "":
         return None
+    # Una fecha sin formato llega como el número de serie de Excel.
+    if kind in ("date", "utc") and isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = from_excel(value)
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if kind == "text":
@@ -168,7 +172,7 @@ def read_sheet(ws, spec, errors, warnings):
         last_row = cells[0].row
 
     if stray:
-        warnings.append(f"{ws.title}: se ignora contenido fuera de la tabla en {', '.join(stray[:5])}")
+        warnings.append(f"{ws.title}: hay anotaciones fuera de la tabla en {', '.join(stray[:5])} (se guardan aparte)")
     for table in ws.tables.values():
         _, _, end_col, end_row = range_boundaries(table.ref)
         if end_col == last_col and end_row < last_row:
@@ -177,8 +181,18 @@ def read_sheet(ws, spec, errors, warnings):
     return rows
 
 
+def sheet_context(ws, table, spec):
+    """Título, nota de lectura, encabezados originales y anotaciones sueltas de una hoja."""
+    loose = {c.coordinate: str(c.value)
+             for row in ws.iter_rows(min_row=HEADER_ROW, min_col=FIRST_COL + len(spec))
+             for c in row if c.value not in (None, "")}
+    return (ws.title, table, ws["B2"].value, ws["B5"].value,
+            json.dumps({column: header for header, column, _ in spec}, ensure_ascii=False),
+            json.dumps(loose, ensure_ascii=False) if loose else None)
+
+
 def read_workbook(path):
-    """Devuelve (versión, fecha de corte, {tabla: [(fila, urls)]}, avisos) o lanza ImportFailure."""
+    """Devuelve (versión, fecha de corte, {tabla: [(fila, urls)]}, contexto, avisos) o lanza ImportFailure."""
     wb = openpyxl.load_workbook(path)
     errors, warnings, data = [], [], {}
     expected = {name for name, _, _ in SHEETS}
@@ -216,7 +230,8 @@ def read_workbook(path):
     if off:
         warnings.append(f"Actividades: 'Vínculos de origen' no cuadra con la hoja Vínculos en {len(off)} "
                         f"filas, p. ej. {', '.join(off[:5])}")
-    return version, current["cutoff_date"], data, warnings
+    context = [sheet_context(wb[name], table, spec) for name, table, spec in SHEETS]
+    return version, current["cutoff_date"], data, context, warnings
 
 
 def count_rows(cur, table, version):
@@ -227,8 +242,9 @@ def count_rows(cur, table, version):
 def load(conn, path, replace=False):
     """Carga el libro. Devuelve (versión, {tabla: filas}, avisos, cargado)."""
     sha = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    version, cutoff, data, warnings = read_workbook(path)
+    version, cutoff, data, context, warnings = read_workbook(path)
     counts = {table: len(rows) for table, rows in data.items()}
+    counts["sheet_context"] = len(context)
 
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("select pg_advisory_xact_lock(hashtext('nexus:catalogo'))")
@@ -260,6 +276,12 @@ def load(conn, path, replace=False):
             stored = count_rows(cur, table, version)
             if stored != counts[table]:
                 raise ImportFailure(f"{table}: se esperaban {counts[table]} filas y quedaron {stored}")
+        with cur.copy("copy sheet_context (version_id, sheet_name, table_name, title, note, columns, "
+                      "other_cells) from stdin") as copy:
+            for row in context:
+                copy.write_row((version, *row))
+        if count_rows(cur, "sheet_context", version) != len(context):
+            raise ImportFailure("No se guardó el contexto de todas las hojas")
     return version, counts, warnings, True
 
 
@@ -274,7 +296,7 @@ def main():
 
     try:
         if args.solo_validar:
-            version, _, data, warnings = read_workbook(args.libro)
+            version, _, data, _, warnings = read_workbook(args.libro)
             counts = {table: len(rows) for table, rows in data.items()}
             status = "válida, no se cargó nada"
         else:
@@ -295,7 +317,7 @@ def main():
         print(f"AVISO {warning}")
     for name, table, _ in SHEETS:
         print(f"{name:<14} {counts[table]:>6}")
-    print(f"Total {sum(counts.values())} filas. Versión {version}: {status}.")
+    print(f"Total {sum(counts[table] for _, table, _ in SHEETS)} filas. Versión {version}: {status}.")
 
 
 if __name__ == "__main__":

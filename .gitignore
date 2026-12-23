@@ -30,3 +30,8 @@ supabase/*
 !supabase/migrations/
 supabase/migrations/*
 !supabase/migrations/20261224000000_catalogo.sql
+!importador/test_permisos.py
+!supabase/README.md
+!supabase/migrations/20261224000100_acceso.sql
+!supabase/migrations/20261224000200_busqueda.sql
+!supabase/migrations/20261224000300_contexto.sql
