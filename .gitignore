@@ -17,3 +17,16 @@
 !onedrive.js
 !onedrive-ui.js
 !onedrive-callback.html
+!.gitattributes
+# Sprint 1: solo estos archivos; nada de datos (.xlsx, .csv, volcados) ni claves (.env).
+!importador/
+importador/*
+!importador/importar.py
+!importador/test_importar.py
+!importador/requirements.txt
+!importador/README.md
+!supabase/
+supabase/*
+!supabase/migrations/
+supabase/migrations/*
+!supabase/migrations/20261224000000_catalogo.sql
