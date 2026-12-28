@@ -1,0 +1,6 @@
+// Demo estática en Cloudflare: npm run build && npx wrangler deploy
+{
+  "name": "nexus-ipcorp",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "./dist" }
+}

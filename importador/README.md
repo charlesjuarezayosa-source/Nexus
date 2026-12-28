@@ -25,3 +25,7 @@ uv run --python 3.12 --with-requirements requirements.txt --with pgserver python
 - Cargar otra vez el mismo archivo no cambia nada. Un archivo distinto con la misma versión se rechaza salvo con `--reemplazar`.
 
 Avisa sin detenerse si una tabla de Excel no abarca todas sus filas, si hay celdas fuera de la tabla o si `Vínculos de origen` no cuadra con la hoja `Vínculos`.
+
+## Celdas abreviadas
+
+Desde la v0009 algunas columnas traen un código con un enlace o una nota emergente (clase, materia y detalle de los registros; fase, dominio, proceso y enfoque de las actividades; tipo de vínculo). El importador guarda el texto completo. El libro no se modifica.

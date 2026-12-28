@@ -211,6 +211,16 @@ export function crearRepositorio(cliente: SupabaseClient): Repositorio {
       return { entries: filas.map((f) => ({ a: ["", f.id, f.name ?? "", f.deliverable ?? "", f.work_group ?? ""] })) };
     },
 
+    async consultar(pregunta) {
+      const { data, error } = await cliente.functions.invoke("asistente", { body: { pregunta } });
+      if (error) {
+        // El mensaje útil viene en el cuerpo; sin función publicada no hay cuerpo JSON.
+        const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(cuerpo?.error ?? "La función del asistente no responde. Revisa que esté publicada.");
+      }
+      return data;
+    },
+
     async buscar(texto, maximo = 10) {
       if (!texto.trim()) return [];
       const version = await versionCatalogo();

@@ -79,3 +79,20 @@ Desde `importador/`:
 ```powershell
 uv run --python 3.12 --with-requirements requirements.txt --with pgserver python -m unittest test_importar test_permisos
 ```
+
+## Función `asistente`
+
+Recibe `{ "pregunta": "..." }` de un usuario con sesión, busca con `search_catalog` usando sus permisos y responde citando los registros. Sin citas válidas responde que no consta. Sin el secreto `OPENAI_API_KEY` devuelve solo los registros encontrados y no envía nada fuera.
+
+Secretos (Edge Functions → Secrets): `OPENAI_API_KEY` y, opcionalmente, `OPENAI_MODEL`.
+
+Publicar, desde la raíz del repositorio:
+
+```
+npx supabase login
+npx supabase functions deploy asistente --project-ref <ref-del-proyecto> --no-verify-jwt
+```
+
+`--no-verify-jwt` desactiva la comprobación previa de la plataforma; la función valida la sesión por sí misma.
+
+Desde la migración `20261228000000_otro_formato.sql`, `scopes.other_format_id` puede ser un registro o una fuente; lo comprueba el importador.

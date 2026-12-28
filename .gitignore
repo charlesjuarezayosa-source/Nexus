@@ -53,3 +53,15 @@ web/src/*
 web/src/*/*
 !web/src/*/*.ts
 !web/src/*/*.tsx
+# Sprint 3: función del asistente.
+!supabase/functions/
+supabase/functions/*
+!supabase/functions/asistente/
+supabase/functions/asistente/*
+!supabase/functions/asistente/index.ts
+!supabase/functions/asistente/logica.ts
+!supabase/migrations/20261228000000_otro_formato.sql
+!web/public/
+web/public/*
+!web/public/_headers
+!web/wrangler.jsonc
