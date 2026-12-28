@@ -104,6 +104,14 @@ SHEETS = [
         "SHA-256 de contenido=content_sha256; Etiqueta de revisión=revision_tag; "
         "SHA-256 del nombre=name_sha256; Modificación UTC=modified_at:utc; Páginas de lista=list_pages:int")),
 ]
+# Desde la v0009 algunas celdas traen un código enlazado en lugar del texto. "destino": el texto está en la
+# celda enlazada; "nota": solo en el texto emergente.
+ENCODED = {
+    ("records", "record_class"): "destino", ("records", "subject"): "destino", ("records", "detail"): "destino",
+    ("activities", "phase_name"): "destino", ("activities", "pmbok_domain"): "destino",
+    ("activities", "process_name"): "destino", ("activities", "focus_area"): "destino",
+    ("links", "link_type"): "nota",
+}
 URL_TABLES = {"sources", "readings", "routes", "version_history", "drive_objects"}
 
 
@@ -137,7 +145,20 @@ def convert(value, kind):
     raise AssertionError(kind)
 
 
-def read_sheet(ws, spec, errors, warnings):
+def full_text(cell, mode):
+    """Texto completo de una celda abreviada; el valor de la celda si no lo está."""
+    link = cell.hyperlink
+    if link is None or link.target or not link.location:
+        return cell.value
+    if mode == "nota":
+        return link.tooltip or cell.value
+    sheet, _, ref = link.location.rpartition("!")
+    workbook = cell.parent.parent
+    value = workbook[sheet.strip("'")][ref].value if sheet.strip("'") in workbook.sheetnames else None
+    return value if value not in (None, "") else cell.value
+
+
+def read_sheet(ws, table, spec, errors, warnings):
     headers = [h for h, _, _ in spec]
     found = [ws.cell(HEADER_ROW, c).value for c in range(FIRST_COL, ws.max_column + 1)]
     while found and found[-1] in (None, ""):
@@ -160,7 +181,8 @@ def read_sheet(ws, spec, errors, warnings):
                 errors.append(f"{ws.title}!{cell.coordinate}: hay una fórmula; se esperan valores")
                 continue
             try:
-                row[column] = convert(cell.value, kind)
+                mode = ENCODED.get((table, column))
+                row[column] = convert(full_text(cell, mode) if mode else cell.value, kind)
             except (ValueError, ArithmeticError) as exc:
                 errors.append(f"{ws.title}!{cell.coordinate} ({header}): {exc}: {cell.value!r}")
             link = cell.hyperlink
@@ -200,9 +222,14 @@ def read_workbook(path):
         raise ImportFailure(f"Las hojas cambiaron. Faltan: {sorted(expected - set(wb.sheetnames))}. "
                             f"Sobran: {sorted(set(wb.sheetnames) - expected)}")
     for name, table, spec in SHEETS:
-        data[table] = read_sheet(wb[name], spec, errors, warnings)
+        data[table] = read_sheet(wb[name], table, spec, errors, warnings)
     if errors:
         raise ImportFailure("\n".join(errors[:30]))
+
+    known = {row["id"] for table in ("records", "sources") for row, _ in data[table]}
+    unknown = sorted({row["other_format_id"] for row, _ in data["scopes"]} - known - {None})
+    if unknown:
+        errors.append(f"Alcances: 'Otro formato' no está en Registros ni en Fuentes: {', '.join(unknown[:5])}")
 
     declared = {row["table_name"]: row["row_count"] for row, _ in data["dictionary"]}
     for name, table, _ in SHEETS:

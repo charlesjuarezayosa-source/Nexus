@@ -14,7 +14,14 @@ export interface Actividad {
 }
 export interface Vinculo { registroId: string; fuenteId: string; fuente: string; localizador: string; tipo: string; concepto: string }
 
+export interface Consulta {
+  generado: boolean; consta: boolean; respuesta: string; version: string | null;
+  citas: { tipo: "activity" | "record"; id: string; titulo: string; fuenteId: string | null; fuente: string | null; localizador: string | null }[];
+}
+
 export interface Repositorio {
+  // Pregunta a la función "asistente": busca con los permisos del usuario y cita lo que responde.
+  consultar(pregunta: string): Promise<Consulta>;
   organizaciones(): Promise<Organizacion[]>;            // vacío = usuario sin acceso
   proyectos(): Promise<Proyecto[]>;
   crearProyecto(organizacionId: string, nombre: string): Promise<Proyecto>;

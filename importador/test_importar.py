@@ -11,6 +11,7 @@ from pathlib import Path
 import openpyxl
 import pgserver
 import psycopg
+from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.table import Table
 
 import importar
@@ -128,6 +129,21 @@ class ImporterTest(unittest.TestCase):
         row = self.conn.execute("select title, note, columns->>'riba_stages', other_cells->>'H7' "
                                 "from sheet_context where sheet_name = 'Fases'").fetchone()
         self.assertEqual(row, ("Título de Fases", "Cómo leer Fases", "Etapas RIBA afines", "Nota suelta"))
+
+    def test_coded_cells_are_expanded(self):
+        def abbreviate(wb):
+            phase = wb["Actividades"]["G7"]
+            phase.value = "F"
+            phase.hyperlink = Hyperlink(ref="G7", location="'Fases'!B7", tooltip="recortado")
+            link = wb["Vínculos"]["F7"]
+            link.value = "P"
+            link.hyperlink = Hyperlink(ref="F7", location="'Diccionario'!B7", tooltip="Procedencia")
+
+        build_workbook(self.book, abbreviate)
+        importar.load(self.conn, self.book)
+        full = openpyxl.load_workbook(self.book)["Fases"]["B7"].value
+        self.assertEqual(self.scalar("select phase_name from activities"), full)
+        self.assertEqual(self.scalar("select link_type from links"), "Procedencia")
 
     def test_dates_written_as_excel_numbers_are_read(self):
         self.assertEqual(importar.convert(46023.5, "utc"), dt.datetime(2026, 1, 1, 12, tzinfo=dt.timezone.utc))

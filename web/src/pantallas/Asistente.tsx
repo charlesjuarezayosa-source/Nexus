@@ -5,6 +5,7 @@ import type { Antecedentes, Estado, Respuesta } from "../motor/tipos.ts";
 import type { Repositorio } from "../datos/contratos.ts";
 import { Edificio, Icono } from "./Dibujos.tsx";
 import { mensajeError } from "./comunes.tsx";
+import { Fuentes } from "./Fuentes.tsx";
 
 export interface Catalogo { version: string; antecedentes: Antecedentes }
 export type EstadoCatalogo = { fase: "cargando" } | { fase: "error"; error: string } | { fase: "listo"; catalogo: Catalogo | null };
@@ -187,6 +188,7 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
               )}
             </div>
           </div>
+          {empezado && <Fuentes repo={repo} pregunta={texto.trim() || s.turns[0].text} onVer={onVer} />}
           {error && <p className="aviso" role="alert">{error}</p>}
           <form id="dialogo" onSubmit={e => { e.preventDefault(); void enviar(texto, "", true); }}>
             <label htmlFor="relato" className="sr">{empezado ? "Tu respuesta" : "Tu situación"}</label>

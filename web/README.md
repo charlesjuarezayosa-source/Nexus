@@ -14,3 +14,7 @@ Las cuentas se crean en Supabase (Authentication) y cada una debe estar en la ta
 
 - `npm test`: compara el motor con `orientador.js` y prueba el guardado de conversaciones.
 - `npm run build`: revisa los tipos y compila.
+
+## Publicar la demo
+
+`npm run build` y `npx wrangler deploy` (Cloudflare Workers, ver `wrangler.jsonc`). Las cabeceras de seguridad están en `public/_headers`. La compilación toma la URL y la clave publicable de `.env.local`.
