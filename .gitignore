@@ -35,3 +35,21 @@ supabase/migrations/*
 !supabase/migrations/20261224000100_acceso.sql
 !supabase/migrations/20261224000200_busqueda.sql
 !supabase/migrations/20261224000300_contexto.sql
+# Sprint 2: código de la web; sin .env, compilaciones ni dependencias.
+!web/
+web/*
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/vite.config.ts
+!web/index.html
+!web/README.md
+!web/.env.example
+!web/src/
+web/src/*
+!web/src/*.ts
+!web/src/*.tsx
+!web/src/*/
+web/src/*/*
+!web/src/*/*.ts
+!web/src/*/*.tsx
