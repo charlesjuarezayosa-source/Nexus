@@ -10,3 +10,50 @@
 #historia .consultaIA, #pregunta { white-space: pre-line; }
 #pregunta.larga { font-size: 16px; font-weight: 400; }
 #modo label { display: flex; align-items: center; gap: 8px; } #modo label input { display: inline; width: auto; margin: 0; }
+
+/* Historial de conversaciones. */
+#historial .title h1{margin-bottom:8px}
+#historial h3{font-size:12px;font-weight:600;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:22px 0 10px}
+#historial ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#historial li button{display:grid;gap:3px;width:100%;text-align:left;padding:13px 16px;border-radius:12px;background:var(--panel);border-color:var(--line);overflow-wrap:anywhere}
+#historial li button span:first-child{color:var(--bright);font-weight:550}
+#historial li button:hover{background:var(--hover);border-color:#316471}
+#historial li button[aria-current=true]{box-shadow:inset 3px 0 var(--accent);border-color:#316471}
+
+/* Listas desplegables: flecha propia y foco visible. */
+select{--fondo:var(--field);--flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2347d4ec' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");appearance:none;cursor:pointer;padding-right:42px;border-radius:10px;transition:border-color .16s,background-color .16s,box-shadow .16s;
+  background:var(--fondo) var(--flecha) no-repeat right 15px center}
+select:hover:not(:disabled){--fondo:#111a23;border-color:#316471;background-color:var(--fondo)}
+select:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px #47d4ec22;outline:none}
+select:disabled{opacity:.55;cursor:default}
+option{background:var(--panel);color:var(--ink)}
+/* Donde el navegador lo permite, la lista abierta también lleva el estilo de la página. */
+@supports (appearance:base-select){
+  select,select::picker(select){appearance:base-select}
+  /* :not() gana a las reglas «label select» que lo dejan en bloque y descentran el texto. */
+  select:not([multiple]){display:flex;align-items:center;gap:12px;min-height:48px;padding:0 15px;position:relative;white-space:nowrap;overflow:hidden;background-image:none;color:var(--ink)}
+  /* La flecha va encima del final: un título largo se desvanece debajo en vez de empujarla fuera. */
+  select::picker-icon{content:"";position:absolute;inset:0 0 0 auto;width:52px;border-radius:0 9px 9px 0;
+    background:var(--flecha) no-repeat right 15px center,linear-gradient(to right,transparent,var(--fondo) 35%)}
+  select:open::picker-icon{--flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2347d4ec' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E")}
+  select:open{border-color:var(--accent)}
+  select::picker(select){background:#0e151d;border:1px solid #2c4655;border-radius:12px;padding:6px;margin-block:6px;box-shadow:0 20px 48px #000b;
+    min-width:max(anchor-size(width),min(340px,92vw));max-width:min(620px,94vw);max-height:min(360px,60vh);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2c4655 transparent}
+  select option{display:flex;align-items:center;gap:12px;min-height:0;padding:10px 12px;border-radius:8px;background:none;color:var(--ink);font-weight:400;line-height:1.4;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+  select option:hover,select option:focus-visible{background:var(--hover);color:var(--bright);outline:none}
+  select option:checked{color:var(--accent);font-weight:600;background:#10222c}
+  select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
+}
+
+/* Paneles que se abren: la búsqueda en fuentes y las fuentes de cada actividad. */
+.busqueda,#ficha details{border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:0;transition:border-color .16s}
+.busqueda[open],#ficha details[open]{border-color:#316471}
+#ficha details{margin-bottom:8px}
+.busqueda>summary,#ficha details>summary{display:flex;align-items:center;gap:12px;list-style:none;padding:14px 16px;border-radius:11px}
+.busqueda>summary::-webkit-details-marker,#ficha details>summary::-webkit-details-marker{display:none}
+.busqueda>summary:hover,#ficha details>summary:hover{background:var(--hover);color:var(--bright)}
+.busqueda>summary .icon{color:var(--accent)}
+.busqueda>summary::after,#ficha details>summary::after{content:"";flex:none;margin-left:auto;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s}
+.busqueda[open]>summary::after,#ficha details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.busqueda>:not(summary),#ficha details>:not(summary){margin-inline:16px}
+.busqueda form.filters{display:flex;background:none;border:0;padding:0;margin-block:6px 14px}

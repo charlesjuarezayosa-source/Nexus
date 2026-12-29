@@ -9,6 +9,7 @@ export const Simbolos = () => (
  <symbol id="enviarIcono" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></symbol>
  <symbol id="escudo" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 6 8 11 8-5 8-11V5zM8 12l3 3 5-6"/></symbol>
  <symbol id="pulso" viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></symbol>
+ <symbol id="lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
  <symbol id="subir" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 </svg>
 );

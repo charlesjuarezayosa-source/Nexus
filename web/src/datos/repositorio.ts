@@ -197,10 +197,15 @@ export function crearRepositorio(cliente: SupabaseClient): Repositorio {
     },
 
     async conversaciones(proyectoId) {
-      const filas = await todas(() => cliente.from("conversations")
-        .select("id, updated_at, engine_state").eq("project_id", proyectoId)
-        .order("updated_at", { ascending: false }).order("id"));
-      return filas.map((c) => ({ id: c.id, titulo: c.engine_state?.title || "Conversación sin título", actualizada: c.updated_at }));
+      const filas = await todas(() => {
+        const consulta = cliente.from("conversations").select("id, project_id, active_stage, updated_at, engine_state");
+        return (proyectoId ? consulta.eq("project_id", proyectoId) : consulta)
+          .order("updated_at", { ascending: false }).order("id");
+      });
+      return filas.map((c) => ({
+        id: c.id, proyectoId: c.project_id, etapa: c.active_stage,
+        titulo: c.engine_state?.title || "Conversación sin título", actualizada: c.updated_at,
+      }));
     },
 
     async crearConversacion(proyectoId) {

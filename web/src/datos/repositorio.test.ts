@@ -154,3 +154,18 @@ describe("IA sin conexión", () => {
       .rejects.toThrow("No se pudo conectar con el asistente. Revisa tu conexión e inténtalo de nuevo.");
   });
 });
+
+describe("historial", () => {
+  it("sin proyecto trae las conversaciones de todos, con su proyecto y etapa", async () => {
+    const { cliente, tablas } = clienteFalso();
+    tablas.conversations!.push(
+      { id: "c1", project_id: "p1", active_stage: "permisos", updated_at: "2026-12-29T10:00:00Z", engine_state: { title: "Uno" } },
+      { id: "c2", project_id: "p2", active_stage: null, updated_at: "2026-12-28T10:00:00Z", engine_state: {} });
+    const repo = crearRepositorio(cliente);
+    expect(await repo.conversaciones()).toEqual(expect.arrayContaining([
+      { id: "c1", proyectoId: "p1", etapa: "permisos", titulo: "Uno", actualizada: "2026-12-29T10:00:00Z" },
+      { id: "c2", proyectoId: "p2", etapa: null, titulo: "Conversación sin título", actualizada: "2026-12-28T10:00:00Z" },
+    ]));
+    expect((await repo.conversaciones("p2")).map((c) => c.id)).toEqual(["c2"]);
+  });
+});

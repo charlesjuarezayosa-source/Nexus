@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState, type DependencyList, type FormEvent } from "react";
 import type { Actividad, Repositorio, Resultado } from "../datos/contratos.ts";
 import { mensajeError } from "./comunes.tsx";
+import { Icono } from "./Dibujos.tsx";
 
 type Carga<T> = { datos?: T; error?: string; reintentar(): void };
 
 // Carga con reintento; descarta respuestas de una petición anterior.
-function useCarga<T>(pedir: () => Promise<T>, deps: DependencyList): Carga<T> {
+export function useCarga<T>(pedir: () => Promise<T>, deps: DependencyList): Carga<T> {
   const [intento, setIntento] = useState(0);
   const [r, setR] = useState<{ datos?: T; error?: string }>({});
   useEffect(() => {
@@ -20,7 +21,7 @@ function useCarga<T>(pedir: () => Promise<T>, deps: DependencyList): Carga<T> {
   return { ...r, reintentar: () => setIntento(n => n + 1) };
 }
 
-const Fallo = ({ texto, carga }: { texto: string; carga: Carga<unknown> }) => (
+export const Fallo = ({ texto, carga }: { texto: string; carga: Carga<unknown> }) => (
   <div className="aviso" role="alert"><p>{texto} {carga.error}</p><button type="button" onClick={carga.reintentar}>Reintentar</button></div>
 );
 
@@ -56,7 +57,7 @@ function Busqueda({ repo, onVer }: { repo: Repositorio; onVer(id: string): void 
   }
   return (
     <details className="busqueda">
-      <summary>Buscar en las fuentes, con cita</summary>
+      <summary><Icono nombre="lupa" />Buscar en las fuentes, con cita</summary>
       <form className="filters" role="search" onSubmit={buscar}>
         <input type="search" aria-label="Texto a buscar en las fuentes" placeholder="Buscar cláusula, concepto o entregable…" value={texto} onChange={e => setTexto(e.target.value)} />
         <button className="main">Buscar</button>
