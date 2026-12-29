@@ -4,7 +4,7 @@ import { Orientador } from "../motor/orientador.ts";
 import { aplicarIA, conSueltas, peticionIA } from "../motor/ia.ts";
 import type { Antecedentes, Estado, Respuesta } from "../motor/tipos.ts";
 import type { Repositorio, TurnoIA } from "../datos/contratos.ts";
-import { Edificio, Icono } from "./Dibujos.tsx";
+import { Icono } from "./Dibujos.tsx";
 import { mensajeError } from "./comunes.tsx";
 import { Fuentes } from "./Fuentes.tsx";
 
@@ -19,9 +19,9 @@ const ejemplos = [
   ["Coordinar planos", "planos", "Estamos coordinando los planos de estructuras y hay interferencias con las instalaciones."],
 ] as const;
 const vacia = [
-  ["01   Etapa probable", "Ubica el frente actual y corrige la interpretación si hace falta."],
-  ["02   Qué adelantar", "Prepara entregables mientras se resuelve una dependencia."],
-  ["03   Próximo hito", "Identifica qué debe confirmarse antes de avanzar."],
+  ["Etapa probable", "Ubica el frente actual y corrige la interpretación si hace falta."],
+  ["Qué adelantar", "Prepara entregables mientras se resuelve una dependencia."],
+  ["Próximo hito", "Identifica qué debe confirmarse antes de avanzar."],
 ];
 
 // La guía del catálogo solo vale para la etapa con la que se escribió.
@@ -181,17 +181,13 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
   return (
     <section id="asistente" className={empezado ? undefined : "portada"}>
       <div className="title">
-        <h1>Asistente de proyectos</h1>
+        <h1 className="sr">Asistente de proyectos</h1>
         {empezado && <button type="button" id="nuevo" onClick={onNueva}>Nueva conversación</button>}
       </div>
       {!empezado && (
         <div id="saludo">
-          <div className="intro">
-            <small>Gerencia de proyectos</small>
-            <h1>¿Qué está pasando <span>en tu proyecto?</span></h1>
-            <p>Cuéntame dónde estás y qué te falta. Te ayudaré a identificar la etapa, qué puedes adelantar y el próximo hito.</p>
-          </div>
-          <Edificio />
+          <h1>¿Qué está pasando en tu proyecto?</h1>
+          <p>Cuéntame dónde estás y qué te falta. Te ayudaré a identificar la etapa, qué puedes adelantar y el próximo hito.</p>
         </div>
       )}
       <div className="workspace">
@@ -261,7 +257,6 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
         </article>
         <aside id="ruta" ref={ruta} aria-label="Orientación del proyecto" aria-live="polite">
           {!etapa ? <>
-            <small>TU HOJA DE RUTA</small>
             <h2>{empezado ? "Aún falta contexto" : "Qué vas a obtener"}</h2>
             {empezado && <p>Necesito identificar el trabajo en curso antes de sugerir una etapa.</p>}
             {empezado && s.candidates.length > 0 && <>
@@ -273,16 +268,18 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
             {vacia.map(([titulo, detalle]) => <div key={titulo}><h3>{titulo}</h3><p>{detalle}</p></div>)}
             {empezado && selector}
           </> : <>
-            <small>{s.confirmed ? "FRENTE SELECCIONADO" : "ETAPA PROBABLE"}</small>
+            <div className="etapa">
+            <small>{s.confirmed ? "Frente seleccionado" : "Etapa probable"}</small>
             <h2>{etapa.nombre}</h2>
             <p className="muted">{"Según tu descripción · «" + s.evidence.slice(0, 220) + (s.evidence.length > 220 ? "…" : "") + "»"}</p>
             {selector}
             <p className="note">{Orientador.estadoTexto(s)}</p>
             {s.gate !== null && <p className="muted">{etapa.pregunta + " " + respuestas[s.gate] + "."}</p>}
-            {s.restrictions.length > 0 ? <>
+            </div>
+            {s.restrictions.length > 0 ? <div className="bloque restricciones">
               <h3>{"Restricciones · " + pendientes + (pendientes === 1 ? " pendiente" : " pendientes")}</h3>
               <ul>{s.restrictions.map(r => <li key={r.id}>{Orientador.restriccionTexto(r)}</li>)}</ul>
-            </> : s.blockChecked && <p className="muted">No se han declarado restricciones pendientes.</p>}
+            </div> : s.blockChecked && <p className="muted">No se han declarado restricciones pendientes.</p>}
             {s.validation && <p className="muted">{"Validación declarada: " + s.validation + ". Verifica el respaldo documental."}</p>}
             {otros.length > 0 && <>
               <h3>Otros frentes</h3>
@@ -292,10 +289,14 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
                 </button>
               ))}
             </>}
+            <div className="bloque adelantar">
             <h3>{guia?.adelantar.length ? "Qué puedes adelantar · según el catálogo" : "Qué puedes adelantar"}</h3>
             <ul>{tareas.map(t => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div className="bloque hito">
             <h3>{s.status === "cerrado" ? "Hito revisado" : "Próximo hito"}</h3>
             <p>{guia?.hito ?? etapa.siguiente}</p>
+            </div>
             {datos ? <>
               <h3>{"Antecedentes del catálogo · " + datos.version}</h3>
               <p className="muted">{refs.length ? "Coincidencias de texto. Revisa la evidencia antes de aplicarla al caso." : "Sin coincidencias suficientes para este relato."}</p>

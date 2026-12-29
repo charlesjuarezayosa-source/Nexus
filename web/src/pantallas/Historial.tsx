@@ -27,6 +27,12 @@ interface Props {
   onNueva(): void;
 }
 
+// Una etapa lleva siempre el mismo color.
+const tono = (etapa: string | null) => {
+  const i = Object.keys(Orientador.etapas).indexOf(etapa ?? "");
+  return i < 0 ? undefined : i % 4;
+};
+
 export function Historial({ repo, proyectos, version, abierta, onAbrir, onNueva }: Props) {
   const [texto, setTexto] = useState("");
   const [proyectoId, setProyectoId] = useState("");
@@ -43,7 +49,7 @@ export function Historial({ repo, proyectos, version, abierta, onAbrir, onNueva 
     <section id="historial">
       <div className="title">
         <h1>Historial de conversaciones</h1>
-        <button type="button" onClick={onNueva}>Nueva conversación</button>
+        <button type="button" className="main" onClick={onNueva}>Nueva conversación</button>
       </div>
       <div className="filters">
         <input type="search" aria-label="Buscar conversación" placeholder="Buscar por el inicio de la conversación…"
@@ -68,12 +74,14 @@ export function Historial({ repo, proyectos, version, abierta, onAbrir, onNueva 
                   <li key={c.id}>
                     <button type="button" aria-current={c.id === abierta ? "true" : undefined} onClick={() => onAbrir(c)}>
                       <span>{c.titulo}</span>
-                      <span className="muted">{[
+                      <span className="muted">
+                        <span className="chip" data-tono={tono(c.etapa)}>{Orientador.etapas[c.etapa ?? ""]?.nombre ?? "Sin etapa"}</span>
+                        {[
                         nombre.get(c.proyectoId),
-                        Orientador.etapas[c.etapa ?? ""]?.nombre ?? "Sin etapa",
                         new Date(c.actualizada).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
                         c.id === abierta && "Abierta",
-                      ].filter(Boolean).join(" · ")}</span>
+                      ].filter(Boolean).join(" · ")}
+                      </span>
                     </button>
                   </li>
                 ))}

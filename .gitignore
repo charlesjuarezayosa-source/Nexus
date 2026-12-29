@@ -65,6 +65,8 @@ supabase/functions/asistente/*
 !web/public/
 web/public/*
 !web/public/_headers
+!web/public/logo.webp
+!web/public/favicon.png
 !web/wrangler.jsonc
 !supabase/functions/chat/
 supabase/functions/chat/*
