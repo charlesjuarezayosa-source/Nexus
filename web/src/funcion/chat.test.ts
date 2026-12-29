@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { manejarChat, type EntornoChat } from "../../../supabase/functions/chat/logica.ts";
-import { NO_CONSTA } from "../../../supabase/functions/asistente/logica.ts";
+import { consultaDeBusqueda, NO_CONSTA } from "../../../supabase/functions/asistente/logica.ts";
 
 const fila = { kind: "record", id: "R1", title: "Reposición", excerpt: "Texto inventado", source_id: "S1", source_title: "Fuente", locator: "p. 1" };
 const final = (d: object) => ({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ charla: "", probables: [], adelantar: [], hito: null, respuesta: "", citas: [], pregunta: null, etapa: null, restricciones: [], ...d }) }] }] });
@@ -98,13 +98,71 @@ describe("función chat", () => {
     const { cuerpo } = await hablar(e);
     expect([cuerpo.respuesta, cuerpo.adelantar[0].texto]).toEqual(["", "Comparar alcances"]);
   });
+  it("busca en el catálogo antes de llamar al modelo cuando cuentan algo, no en un saludo", async () => {
+    const largo = entorno();
+    await hablar(largo.e, { mensaje: "¿Qué necesito para que entre mi personal?" });
+    expect(largo.enviados[0].input.at(-1)).toMatchObject({ type: "function_call_output", call_id: "previa" });
+    expect(largo.enviados[0].input.at(-1).output).toContain("R1");
+    const corto = entorno();
+    await hablar(corto.e, { mensaje: "hola" });
+    expect(corto.enviados[0].input).toHaveLength(1);
+  });
+  it("quita los códigos internos de la respuesta", async () => {
+    const { e } = entorno({ turnos: [pide(), final({ respuesta: "Pide el estudio (ID P03739) y envíalo (RU-002 o E002).", citas: ["R1"] })] });
+    expect((await hablar(e)).cuerpo.respuesta).toBe("Pide el estudio y envíalo.");
+  });
+  it("acepta una cita que trae el ID junto a más texto", async () => {
+    const { e } = entorno({ turnos: [pide(), final({
+      respuesta: "Comparar alcances.", citas: ["R1 · Reposición"], adelantar: [{ texto: "Comparar", cita: "R1, X9" }],
+    })] });
+    const { cuerpo } = await hablar(e);
+    expect([cuerpo.adelantar, cuerpo.citas.map((c: any) => c.id)]).toEqual([[{ texto: "Comparar", cita: "R1" }], ["R1"]]);
+  });
+  it("«poder facturar» no busca cartas de poder, pero «carta poder» sí", () => {
+    expect(consultaDeBusqueda("¿Qué me falta para poder facturar?")).toBe("facturar");
+    expect(consultaDeBusqueda("Necesito la carta poder")).toBe("carta or poder");
+  });
+  it("una pregunta que queda sin contestar dice que no consta", async () => {
+    const { e } = entorno({ turnos: [final({ pregunta: "¿Cuál software?" })] });
+    expect((await hablar(e, { mensaje: "¿Cuánto cuesta el software?" })).cuerpo.respuesta).toBe(NO_CONSTA);
+  });
+  it("quita de la charla lo que generaliza sin fuente, no lo que dice que falta", async () => {
+    const { e } = entorno({ turnos: [final({ charla: "Entiendo el apuro. El centro comercial suele pedir una póliza. No aparece el precio, que normalmente depende de la licencia." })] });
+    expect((await hablar(e, { mensaje: "no dejan entrar a mi gente" })).cuerpo.charla)
+      .toBe("Entiendo el apuro. No aparece el precio, que normalmente depende de la licencia.");
+  });
+  it("no deja el mensaje en blanco si todo lo dicho era generalización", async () => {
+    const { e } = entorno({ turnos: [final({ charla: "Normalmente piden un seguro." })] });
+    expect((await hablar(e, { mensaje: "ya casi entramos" })).cuerpo.charla).toBe("Entendido.");
+  });
+  it("solo resuelve bloqueos que ya estaban y no los anota otra vez", async () => {
+    const { e } = entorno({ turnos: [final({ resueltas: ["no dejan entrar.", "inventada"], restricciones: ["No dejan entrar", "Falta el adelanto"] })] });
+    const { cuerpo } = await hablar(e, { mensaje: "ya podemos entrar, pero falta el adelanto", restricciones: ["No dejan entrar"] });
+    expect([cuerpo.resueltas, cuerpo.restricciones]).toEqual([["No dejan entrar"], ["Falta el adelanto"]]);
+  });
+  it("no anota como bloqueo lo que la persona no dijo", async () => {
+    const real = "El cliente todavía no paga el adelanto.";
+    const { e } = entorno({ turnos: [final({ restricciones: [real, "No han indicado si hay contrato u orden firmada.", "Falta alinear el registro del adelanto con el estado por hito."] })] });
+    expect((await hablar(e, { mensaje: "Estamos instalando pero el cliente todavía no paga el adelanto." })).cuerpo.restricciones).toEqual([real]);
+    expect((await hablar(e, { mensaje: "seguimos igual, ¿qué hago?" })).cuerpo.restricciones).toEqual([]);
+  });
+  it("cierra el bloqueo aunque el modelo lo copie abreviado, y no lo anota como nuevo", async () => {
+    const pago = "Están instalando los kioscos, pero el cliente todavía no paga el adelanto.";
+    const plano = "Sin corregir el plano eléctrico no les dejan entrar.";
+    const { e } = entorno({ turnos: [final({
+      resueltas: ["El cliente no paga el adelanto."],
+      restricciones: ["Bloqueo resuelto: el cliente ya pagó el adelanto.", "Falta el plano sanitario."],
+    })] });
+    const { cuerpo } = await hablar(e, { mensaje: "ya nos pagó el adelanto el cliente, pero falta el plano sanitario", restricciones: [plano, pago] });
+    expect([cuerpo.resueltas, cuerpo.restricciones]).toEqual([[pago], ["Falta el plano sanitario."]]);
+  });
   it("no repite una pregunta ya hecha", async () => {
     const { e } = entorno({ turnos: [final({ pregunta: "¿Qué excluyen?" })] });
     expect((await hablar(e, { preguntadas: ["Que excluyen"] })).cuerpo.pregunta).toBeNull();
   });
   it("recorta un historial largo", async () => {
     const { e, enviados } = entorno();
-    await hablar(e, { historial: Array.from({ length: 60 }, (_, i) => ({ rol: "user", texto: "m" + i + "x".repeat(5000) })) });
+    await hablar(e, { mensaje: "hola", historial: Array.from({ length: 60 }, (_, i) => ({ rol: "user", texto: "m" + i + "x".repeat(5000) })) });
     expect(enviados[0].input).toHaveLength(21);
     expect(enviados[0].input[0].content.length).toBeLessThanOrEqual(1500);
   });

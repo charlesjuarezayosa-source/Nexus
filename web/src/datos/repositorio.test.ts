@@ -146,3 +146,11 @@ describe("guardarTurno y cargarConversacion", () => {
     await expect(repo.guardarTurno(id, inicio, otraVentana)).rejects.toThrow("otra ventana");
   });
 });
+
+describe("IA sin conexión", () => {
+  it("avisa con palabras para quien usa la página", async () => {
+    const cliente = { functions: { invoke: async () => ({ data: null, error: new Error("Failed to fetch") }) } };
+    await expect(crearRepositorio(cliente as any).conversar({} as any))
+      .rejects.toThrow("No se pudo conectar con el asistente. Revisa tu conexión e inténtalo de nuevo.");
+  });
+});

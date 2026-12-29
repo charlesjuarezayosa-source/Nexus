@@ -1,0 +1,12 @@
+/* Complementos a estilos.css. */
+#raiz{flex:1;display:flex;flex-direction:column}
+.aviso{padding:14px 16px;background:#1a1208;border-radius:9px;margin:16px 0;color:#fbbf24}
+.seleccion{margin-bottom:0}.seleccion>button{flex:0 0 auto;width:auto;align-self:flex-end}.seleccion select{display:block;width:100%;margin-top:4px}
+.busqueda{margin-bottom:18px}.busqueda li{margin-bottom:16px}
+#ruta>div>h3{margin-top:19px}
+.movil{display:none}
+@media(max-width:780px){.movil{display:inline-block}}
+.fuentes .consultaIA { white-space: pre-line; }
+#historia .consultaIA, #pregunta { white-space: pre-line; }
+#pregunta.larga { font-size: 16px; font-weight: 400; }
+#modo label { display: flex; align-items: center; gap: 8px; } #modo label input { display: inline; width: auto; margin: 0; }

@@ -41,6 +41,7 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
   const [vista, setVista] = useState<"asistente" | "consulta">("asistente");
   const [abrir, setAbrir] = useState<{ id: string; n: number } | null>(null);
   const [consultada, setConsultada] = useState(false);
+  const [creando, setCreando] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -83,6 +84,11 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
     setConversaciones(null);
     elegir(null);
   }
+  function agregarProyecto(p: Proyecto) {
+    setBase(b => b && { ...b, proyectos: [...b.proyectos, p].sort((x, y) => x.nombre.localeCompare(y.nombre, "es")) });
+    setCreando(false);
+    cambiarProyecto(p.id);
+  }
   function ir(destino: "asistente" | "consulta") {
     setVista(destino);
     if (destino === "consulta") setConsultada(true);
@@ -116,8 +122,8 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
         <button type="button" className={vista === "consulta" ? "on" : ""} aria-pressed={vista === "consulta"} onClick={() => ir("consulta")}>Actividades</button>
       </nav>
       {!proyectos.length ? (
-        <NuevoProyecto repo={repo} organizaciones={organizaciones} visible={vista === "asistente"}
-          onCreado={p => { setBase({ organizaciones, proyectos: [p] }); setProyectoId(p.id); }} />
+        <NuevoProyecto titulo={<h1>Crea tu primer proyecto</h1>} repo={repo} organizaciones={organizaciones} visible={vista === "asistente"}
+          onCreado={agregarProyecto} />
       ) : (
         <div hidden={vista !== "asistente"}>
           <div className="filters seleccion">
@@ -133,11 +139,14 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
                 {conversaciones?.map(c => <option key={c.id} value={c.id}>{c.titulo + " · " + new Date(c.actualizada).toLocaleDateString("es-PE")}</option>)}
               </select>
             </label>
+            <button type="button" aria-expanded={creando} onClick={() => setCreando(c => !c)}>{creando ? "Cancelar" : "Nuevo proyecto"}</button>
           </div>
+          {creando && <NuevoProyecto titulo={<h2>Nuevo proyecto</h2>} repo={repo} organizaciones={organizaciones} visible onCreado={agregarProyecto} />}
           {errorLista && <div className="aviso" role="alert"><p>No se pudieron cargar las conversaciones. {errorLista}</p><button type="button" onClick={() => setVersion(n => n + 1)}>Reintentar</button></div>}
           <Asistente key={proyectoId + ":" + charla.clave} repo={repo} proyectoId={proyectoId} conversacionId={charla.id}
             enfocar={charla.clave > 0 && !charla.id} catalogo={catalogo} reintentarCatalogo={() => setIntentoCatalogo(n => n + 1)}
             onGuardado={id => { setCharla(c => ({ ...c, id })); setVersion(n => n + 1); }}
+            onGuardadoFuera={() => setVersion(n => n + 1)}
             onNueva={() => elegir(null)} onVer={ver} />
         </div>
       )}
@@ -146,7 +155,7 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
   );
 }
 
-function NuevoProyecto({ repo, organizaciones, visible, onCreado }: { repo: Repositorio; organizaciones: Organizacion[]; visible: boolean; onCreado(p: Proyecto): void }) {
+function NuevoProyecto({ titulo, repo, organizaciones, visible, onCreado }: { titulo: ReactNode; repo: Repositorio; organizaciones: Organizacion[]; visible: boolean; onCreado(p: Proyecto): void }) {
   const [nombre, setNombre] = useState("");
   const [organizacionId, setOrganizacionId] = useState(organizaciones[0].id);
   const [guardando, setGuardando] = useState(false);
@@ -165,9 +174,9 @@ function NuevoProyecto({ repo, organizaciones, visible, onCreado }: { repo: Repo
   }
   return (
     <section hidden={!visible}>
-      <h1>Crea tu primer proyecto</h1>
+      {titulo}
       <form onSubmit={crear}>
-        <label>Nombre del proyecto<input required maxLength={120} value={nombre} onChange={e => setNombre(e.target.value)} /></label>
+        <label>Nombre del proyecto<input required autoFocus maxLength={120} value={nombre} onChange={e => setNombre(e.target.value)} /></label>
         {organizaciones.length > 1 && (
           <label>Organización
             <select value={organizacionId} onChange={e => setOrganizacionId(e.target.value)}>

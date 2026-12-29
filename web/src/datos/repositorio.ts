@@ -173,7 +173,7 @@ export function crearRepositorio(cliente: SupabaseClient): Repositorio {
     if (error) {
       // El mensaje útil viene en el cuerpo; sin función publicada no hay cuerpo JSON.
       const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
-      throw new Error(cuerpo?.error ?? "La función del asistente no responde. Revisa que esté publicada.");
+      throw new Error(cuerpo?.error ?? "No se pudo conectar con el asistente. Revisa tu conexión e inténtalo de nuevo.");
     }
     return data;
   }
