@@ -3,7 +3,7 @@ import type { Antecedentes, Estado } from "../motor/tipos.ts";
 
 export interface Proyecto { id: string; nombre: string }
 export interface Organizacion { id: string; nombre: string }
-export interface Conversacion { id: string; titulo: string; actualizada: string }
+export interface Conversacion { id: string; proyectoId: string; titulo: string; etapa: string | null; actualizada: string }
 export interface Resultado {
   version: string; tipo: "activity" | "record"; id: string; titulo: string; detalle: string;
   fuenteId: string | null; fuente: string | null; localizador: string | null;
@@ -38,7 +38,7 @@ export interface Repositorio {
   organizaciones(): Promise<Organizacion[]>;            // vacío = usuario sin acceso
   proyectos(): Promise<Proyecto[]>;
   crearProyecto(organizacionId: string, nombre: string): Promise<Proyecto>;
-  conversaciones(proyectoId: string): Promise<Conversacion[]>;
+  conversaciones(proyectoId?: string): Promise<Conversacion[]>;  // sin proyecto: todas, de la más reciente a la más antigua
   crearConversacion(proyectoId: string): Promise<string>;
   cargarConversacion(id: string): Promise<Estado>;
   // Guarda lo que cambió entre el estado anterior y el nuevo (mensajes, frentes, restricciones).

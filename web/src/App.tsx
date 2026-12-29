@@ -3,6 +3,7 @@ import { Acceso } from "./acceso/Acceso.tsx";
 import type { Conversacion, Organizacion, Proyecto, Repositorio } from "./datos/contratos.ts";
 import { Asistente, type EstadoCatalogo } from "./pantallas/Asistente.tsx";
 import { Consulta } from "./pantallas/Consulta.tsx";
+import { Historial } from "./pantallas/Historial.tsx";
 import { Simbolos } from "./pantallas/Dibujos.tsx";
 import { mensajeError } from "./pantallas/comunes.tsx";
 
@@ -24,6 +25,8 @@ function Marco({ estado, salir, children }: { estado: string; salir(): void; chi
   </>;
 }
 
+type Vista = "asistente" | "historial" | "consulta";
+
 interface Base { organizaciones: Organizacion[]; proyectos: Proyecto[] }
 
 function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
@@ -38,7 +41,7 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
   const [version, setVersion] = useState(0);
   // "clave" cambia solo cuando el usuario elige otra conversación: así el chat no se reinicia al guardar.
   const [charla, setCharla] = useState<{ id: string | null; clave: number }>({ id: null, clave: 0 });
-  const [vista, setVista] = useState<"asistente" | "consulta">("asistente");
+  const [vista, setVista] = useState<Vista>("asistente");
   const [abrir, setAbrir] = useState<{ id: string; n: number } | null>(null);
   const [consultada, setConsultada] = useState(false);
   const [creando, setCreando] = useState(false);
@@ -89,10 +92,18 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
     setCreando(false);
     cambiarProyecto(p.id);
   }
-  function ir(destino: "asistente" | "consulta") {
+  function ir(destino: Vista) {
     setVista(destino);
     if (destino === "consulta") setConsultada(true);
     window.scrollTo(0, 0);
+  }
+  function continuar(c: Conversacion) {
+    if (c.proyectoId !== proyectoId) {
+      setProyectoId(c.proyectoId);
+      setConversaciones(null);
+    }
+    elegir(c.id);
+    ir("asistente");
   }
   function ver(id: string) {
     setAbrir(a => ({ id, n: (a?.n ?? 0) + 1 }));
@@ -119,6 +130,7 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
     <Marco estado={prefijo + organizacion} salir={salir}>
       <nav aria-label="Secciones">
         <button type="button" className={vista === "asistente" ? "on" : ""} aria-pressed={vista === "asistente"} onClick={() => ir("asistente")}>Asistente</button>
+        <button type="button" className={vista === "historial" ? "on" : ""} aria-pressed={vista === "historial"} onClick={() => ir("historial")}>Historial</button>
         <button type="button" className={vista === "consulta" ? "on" : ""} aria-pressed={vista === "consulta"} onClick={() => ir("consulta")}>Actividades</button>
       </nav>
       {!proyectos.length ? (
@@ -150,6 +162,9 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
             onNueva={() => elegir(null)} onVer={ver} />
         </div>
       )}
+      {/* Se monta al entrar: así la lista siempre está al día. */}
+      {vista === "historial" && <Historial repo={repo} proyectos={proyectos} version={version} abierta={charla.id}
+        onAbrir={continuar} onNueva={() => { elegir(null); ir("asistente"); }} />}
       {consultada && <div hidden={vista !== "consulta"}><Consulta repo={repo} abrir={abrir} onVer={ver} /></div>}
     </Marco>
   );
