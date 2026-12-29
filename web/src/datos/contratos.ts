@@ -27,7 +27,7 @@ export interface Guiado { texto: string; cita: string }
 export interface TurnoIA {
   charla: string; probables: string[]; adelantar: Guiado[]; hito: Guiado | null;
   respuesta: string; citas: Consulta["citas"]; pregunta: string | null; etapa: string | null;
-  restricciones: string[]; version: string; restantes: number;
+  restricciones: string[]; resueltas?: string[]; version: string; restantes: number;
 }
 
 export interface Repositorio {

@@ -1,7 +1,7 @@
 // Chat del asistente: conversa con IA y, si está apagada o falla, con las preguntas guiadas del motor.
 import { useEffect, useRef, useState } from "react";
 import { Orientador } from "../motor/orientador.ts";
-import { aplicarIA, peticionIA } from "../motor/ia.ts";
+import { aplicarIA, conSueltas, peticionIA } from "../motor/ia.ts";
 import type { Antecedentes, Estado, Respuesta } from "../motor/tipos.ts";
 import type { Repositorio, TurnoIA } from "../datos/contratos.ts";
 import { Edificio, Icono } from "./Dibujos.tsx";
@@ -24,9 +24,12 @@ const vacia = [
   ["03   Próximo hito", "Identifica qué debe confirmarse antes de avanzar."],
 ];
 
-function descargar(s: Estado, catalogo: Catalogo | null) {
-  if (!s.key) return;
-  const p = etapas[s.key];
+// La guía del catálogo solo vale para la etapa con la que se escribió.
+const guiaDe = (s: Estado) => s.guia && s.guia.etapa === s.key ? s.guia : null;
+
+export function resumen(s: Estado, catalogo: Catalogo | null) {
+  const p = etapas[s.key!];
+  const guia = guiaDe(s);
   const refs = catalogo ? Orientador.referencias(s, catalogo.antecedentes) : [];
   const frentes = Object.values(s.fronts).flatMap(f => {
     if (!f.key) return [];
@@ -35,13 +38,18 @@ function descargar(s: Estado, catalogo: Catalogo | null) {
       ...f.restrictions.map(r => "• " + Orientador.restriccionTexto(r)),
       f.validation ? "Validación declarada: " + f.validation : "", ""];
   });
-  const data = ["IpCorp Perú · Orientación preliminar", p.nombre, "", ...s.turns.flatMap(t => [t.q, t.text, ""]),
+  return ["IpCorp Perú · Orientación preliminar", p.nombre, "", ...s.turns.flatMap(t => [t.q, t.text, ""]),
     "Estado de los frentes", ...frentes,
     ...s.candidates.filter(k => !s.fronts[k]).map(k => etapas[k].nombre + " · Por revisar (hipótesis)"),
-    "Qué puedes adelantar", ...Orientador.plan(s).map(x => "• " + x),
-    "Próximo hito", p.siguiente, "Para precisar", s.question,
+    "Qué puedes adelantar", ...(guia?.adelantar.length ? guia.adelantar : Orientador.plan(s)).map(x => "• " + x),
+    "Próximo hito", guia?.hito ?? p.siguiente, "Para precisar", s.question,
     catalogo ? "Coincidencias de texto · " + catalogo.version : "", ...refs.map(r => r.id + " · " + r.title),
     "Valida los requisitos, autorizaciones y decisiones con el responsable."].join("\n");
+}
+
+function descargar(s: Estado, catalogo: Catalogo | null) {
+  if (!s.key) return;
+  const data = resumen(s, catalogo);
   const a = document.createElement("a");
   a.download = "Orientacion_IpCorp_Peru.txt";
   a.href = URL.createObjectURL(new Blob([data], { type: "text/plain;charset=utf-8" }));
@@ -56,12 +64,13 @@ interface Props {
   catalogo: EstadoCatalogo;
   reintentarCatalogo(): void;
   onGuardado(conversacionId: string): void;
+  onGuardadoFuera(): void;
   onNueva(): void;
   onVer(actividadId: string): void;
   enfocar: boolean;
 }
 
-export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintentarCatalogo, onGuardado, onNueva, onVer, enfocar }: Props) {
+export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintentarCatalogo, onGuardado, onGuardadoFuera, onNueva, onVer, enfocar }: Props) {
   // El id se fija al montar; la conversación nueva se crea con el primer mensaje.
   const [inicialId] = useState(conversacionId);
   const id = useRef(inicialId);
@@ -115,17 +124,26 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
         try { turno = await repo.conversar(peticionIA(estado, limpio)); }
         catch (e) { fallo = "Sin IA en este mensaje: " + mensajeError(e) + " Respondí con las preguntas guiadas."; }
       }
-      const siguiente = turno ? aplicarIA(estado, limpio, turno) : Orientador.paso(estado, limpio, pick);
+      const siguiente = turno ? aplicarIA(estado, limpio, turno) : conSueltas(estado, Orientador.paso(estado, limpio, pick));
       if (!id.current) id.current = await repo.crearConversacion(proyectoId);
       await repo.guardarTurno(id.current, estado, siguiente);
-      if (!montado.current) return;
+      // Ya se abrió otra conversación: solo falta que esta aparezca en la lista.
+      if (!montado.current) return onGuardadoFuera();
       setEstado(siguiente);
       setCitas(turno?.citas ?? []);
       setAviso(fallo);
       if (delCampo) setTexto("");
       onGuardado(id.current);
     } catch (e) {
-      if (montado.current) setError("No se pudo guardar tu mensaje. " + mensajeError(e) + " Inténtalo otra vez.");
+      // Si otra ventana avanzó, se carga lo guardado y lo escrito se conserva para reenviarlo.
+      const actual = id.current && mensajeError(e).includes("cambió en otra ventana")
+        ? await repo.cargarConversacion(id.current).catch(() => null) : null;
+      if (!montado.current) return;
+      if (actual) {
+        setEstado(actual);
+        setCitas([]);
+        setError("La conversación cambió en otra ventana y ya la actualicé. Revísala y vuelve a enviar.");
+      } else setError("No se pudo guardar tu mensaje. " + mensajeError(e) + " Inténtalo otra vez.");
     } finally {
       ocupado.current = false;
       if (montado.current) setGuardando(false);
@@ -145,7 +163,7 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
   const etapa = s.key ? etapas[s.key] : null;
   const datos = catalogo.fase === "listo" ? catalogo.catalogo : null;
   const otros = [...new Set([...Object.keys(s.fronts), ...s.candidates])].filter(k => k !== s.key);
-  const guia = s.guia && s.guia.etapa === s.key ? s.guia : null;
+  const guia = guiaDe(s);
   const tareas = !etapa ? [] : guia?.adelantar.length ? guia.adelantar : Orientador.plan(s);
   const refs = etapa && datos ? Orientador.referencias(s, datos.antecedentes) : [];
   const pendientes = s.restrictions.filter(r => r.status === "pendiente").length;
@@ -262,7 +280,7 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
             <p className="note">{Orientador.estadoTexto(s)}</p>
             {s.gate !== null && <p className="muted">{etapa.pregunta + " " + respuestas[s.gate] + "."}</p>}
             {s.restrictions.length > 0 ? <>
-              <h3>{"Restricciones · " + pendientes + " pendientes"}</h3>
+              <h3>{"Restricciones · " + pendientes + (pendientes === 1 ? " pendiente" : " pendientes")}</h3>
               <ul>{s.restrictions.map(r => <li key={r.id}>{Orientador.restriccionTexto(r)}</li>)}</ul>
             </> : s.blockChecked && <p className="muted">No se han declarado restricciones pendientes.</p>}
             {s.validation && <p className="muted">{"Validación declarada: " + s.validation + ". Verifica el respaldo documental."}</p>}

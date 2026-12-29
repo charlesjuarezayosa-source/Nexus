@@ -20,7 +20,8 @@ const vacias = new Set(("a al algo ante antes como con contra cual cuando de del
 
 // search_catalog exige todas las palabras; para una pregunta larga se busca cualquiera y manda el orden por relevancia.
 export function consultaDeBusqueda(pregunta: string): string {
-  const palabras = pregunta.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((p) =>
+  // «Para poder facturar» no trata de poderes legales: ese «poder» no se busca.
+  const palabras = pregunta.toLowerCase().replace(/(?<!\p{L})poder(?=\s+\p{L}+[aei]r(?!\p{L}))/gu, "").split(/[^\p{L}\p{N}]+/u).filter((p) =>
     p.length > 2 && !vacias.has(p.normalize("NFD").replace(/\p{M}/gu, "")));
   return [...new Set(palabras)].slice(0, 12).join(" or ");
 }

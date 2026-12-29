@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Orientador } from "./orientador.ts";
-import { aplicarIA, peticionIA } from "./ia.ts";
+import { aplicarIA, conSueltas, peticionIA } from "./ia.ts";
 import type { TurnoIA } from "../datos/contratos.ts";
 
 const turno = (t: Partial<TurnoIA> = {}): TurnoIA => ({
@@ -36,6 +36,41 @@ describe("turno con IA", () => {
     const dos = aplicarIA(uno, "jaja gracias, qué día tan largo", turno({ charla: "Sí que lo fue.", pregunta: null }));
     expect([dos.key, dos.question]).toEqual(["ofertas", "Sí que lo fue."]);
     expect(dos.guia).toEqual({ etapa: "ofertas", adelantar: ["Comparar alcances (R1)"], hito: "Cuadro aprobado (A1)" });
+  });
+  it("un bloqueo anotado por la IA no se muestra como «Sin bloqueo»", () => {
+    const s = aplicarIA(Orientador.inicial(), "falta el plano del estructural", turno({ etapa: "diseno", restricciones: ["Falta el plano estructural"] }));
+    expect(Orientador.restriccionTexto(s.restrictions[0]!)).toContain("Otra restricción · Falta el plano estructural");
+  });
+  it("un bloqueo dicho antes de saber la etapa no se pierde", () => {
+    const dudoso = aplicarIA(Orientador.inicial(), "la instalación está detenida", turno({ etapa: null, restricciones: ["Falta el plano"] }));
+    expect(dudoso.restrictions.map((r) => r.detail)).toEqual(["Falta el plano"]);
+    const conIA = aplicarIA(dudoso, "son los planos", turno({ etapa: "diseno" }));
+    expect(conIA.fronts.diseno!.restrictions.map((r) => r.detail)).toEqual(["Falta el plano"]);
+    // El botón de etapa probable no pasa por la IA.
+    const conBoton = conSueltas(dudoso, Orientador.paso(dudoso, "Diseño", "diseno"));
+    expect(conBoton.fronts.diseno!.restrictions.map((r) => r.detail)).toEqual(["Falta el plano"]);
+  });
+  it("explica a la IA que el ingreso al local y la facturación no son permisos", () => {
+    const etapas = peticionIA(Orientador.inicial(), "hola").etapas;
+    const de = (clave: string) => etapas.find((e) => e.clave === clave)!.ejemplos;
+    expect(de("inicio")).toContain("que dejen entrar al personal");
+    expect(de("entrega")).toContain("facturar");
+  });
+  it("un bloqueo que vuelve con el formato de la pantalla no se duplica", () => {
+    const uno = aplicarIA(Orientador.inicial(), "x", turno({ etapa: "permisos", restricciones: ["No dejan entrar"] }));
+    expect(peticionIA(uno, "y").restricciones).toEqual(["No dejan entrar"]);
+    const dos = aplicarIA(uno, "y", turno({
+      restricciones: ["Otra restricción · No dejan entrar. — dependencia por revisar · pendiente"],
+    }));
+    expect(dos.restrictions).toHaveLength(1);
+  });
+  it("lo que la persona da por resuelto queda resuelto, aunque sea de otro frente", () => {
+    const uno = aplicarIA(Orientador.inicial(), "x", turno({ etapa: "permisos", restricciones: ["No dejan entrar"] }));
+    const dos = aplicarIA(uno, "y", turno({ etapa: "inicio" }));
+    expect(peticionIA(dos, "z").restricciones).toEqual(["No dejan entrar"]);
+    const tres = aplicarIA(dos, "ya podemos entrar", turno({ resueltas: ["No dejan entrar"] }));
+    expect(tres.fronts.permisos!.restrictions[0]).toMatchObject({ status: "resuelta", resolution: "ya podemos entrar" });
+    expect(peticionIA(tres, "w").restricciones).toEqual([]);
   });
   it("sin etapa clara guarda las probables", () => {
     const s = aplicarIA(Orientador.inicial(), "algo pasa con los planos", turno({ probables: ["diseno", "permisos"] }));

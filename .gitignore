@@ -53,6 +53,7 @@ web/src/*
 web/src/*/*
 !web/src/*/*.ts
 !web/src/*/*.tsx
+!web/src/*/*.css
 # Sprint 3: función del asistente.
 !supabase/functions/
 supabase/functions/*
