@@ -65,3 +65,8 @@ supabase/functions/asistente/*
 web/public/*
 !web/public/_headers
 !web/wrangler.jsonc
+!supabase/functions/chat/
+supabase/functions/chat/*
+!supabase/functions/chat/index.ts
+!supabase/functions/chat/logica.ts
+!supabase/migrations/20261228000100_uso_ia.sql
