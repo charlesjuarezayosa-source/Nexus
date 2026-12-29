@@ -1,8 +1,9 @@
-// Chat del asistente: la misma experiencia de chat.js, sin voz ni modelo generativo.
+// Chat del asistente: conversa con IA y, si está apagada o falla, con las preguntas guiadas del motor.
 import { useEffect, useRef, useState } from "react";
 import { Orientador } from "../motor/orientador.ts";
+import { aplicarIA, peticionIA } from "../motor/ia.ts";
 import type { Antecedentes, Estado, Respuesta } from "../motor/tipos.ts";
-import type { Repositorio } from "../datos/contratos.ts";
+import type { Repositorio, TurnoIA } from "../datos/contratos.ts";
 import { Edificio, Icono } from "./Dibujos.tsx";
 import { mensajeError } from "./comunes.tsx";
 import { Fuentes } from "./Fuentes.tsx";
@@ -70,6 +71,9 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
   const [texto, setTexto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const [conIA, setConIA] = useState(() => localStorage.getItem("conIA") !== "no");
+  const [citas, setCitas] = useState<TurnoIA["citas"]>([]);
+  const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
   const montado = useRef(true);
   const entrada = useRef<HTMLTextAreaElement>(null);
@@ -104,11 +108,20 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
     setGuardando(true);
     setError("");
     try {
-      const siguiente = Orientador.paso(estado, limpio, pick);
+      // Los botones del motor no pasan por la IA.
+      let turno: TurnoIA | null = null;
+      let fallo = "";
+      if (conIA && !pick) {
+        try { turno = await repo.conversar(peticionIA(estado, limpio)); }
+        catch (e) { fallo = "Sin IA en este mensaje: " + mensajeError(e) + " Respondí con las preguntas guiadas."; }
+      }
+      const siguiente = turno ? aplicarIA(estado, limpio, turno) : Orientador.paso(estado, limpio, pick);
       if (!id.current) id.current = await repo.crearConversacion(proyectoId);
       await repo.guardarTurno(id.current, estado, siguiente);
       if (!montado.current) return;
       setEstado(siguiente);
+      setCitas(turno?.citas ?? []);
+      setAviso(fallo);
       if (delCampo) setTexto("");
       onGuardado(id.current);
     } catch (e) {
@@ -132,7 +145,8 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
   const etapa = s.key ? etapas[s.key] : null;
   const datos = catalogo.fase === "listo" ? catalogo.catalogo : null;
   const otros = [...new Set([...Object.keys(s.fronts), ...s.candidates])].filter(k => k !== s.key);
-  const tareas = etapa ? Orientador.plan(s) : [];
+  const guia = s.guia && s.guia.etapa === s.key ? s.guia : null;
+  const tareas = !etapa ? [] : guia?.adelantar.length ? guia.adelantar : Orientador.plan(s);
   const refs = etapa && datos ? Orientador.referencias(s, datos.antecedentes) : [];
   const pendientes = s.restrictions.filter(r => r.status === "pendiente").length;
 
@@ -178,7 +192,9 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
                 {s.step !== "terminal" && tareas.length > 0 && <div>{tareas[tareas.length - 1]}</div>}
               </>}
             </div>
-            <p id="pregunta">{s.question}</p>
+            <p id="pregunta" className={s.question.includes("\n\n") ? "larga" : undefined}>{s.question}</p>
+            {citas.filter(c => c.tipo === "activity").map(c =>
+              <button type="button" className="ref" key={c.id} onClick={() => onVer(c.id)}>{c.id + " · " + c.titulo}</button>)}
             <div id="opciones">
               {s.options.map(([k, etiqueta]) => (
                 <button type="button" key={k} disabled={guardando} onClick={() => void enviar(etiqueta, k)}>{etiqueta}</button>
@@ -188,7 +204,8 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
               )}
             </div>
           </div>
-          {empezado && <Fuentes repo={repo} pregunta={texto.trim() || s.turns[0].text} onVer={onVer} />}
+          {aviso && <p className="aviso" role="status">{aviso}</p>}
+          {empezado && !conIA && <Fuentes repo={repo} pregunta={texto.trim() || s.turns[0].text} onVer={onVer} />}
           {error && <p className="aviso" role="alert">{error}</p>}
           <form id="dialogo" onSubmit={e => { e.preventDefault(); void enviar(texto, "", true); }}>
             <label htmlFor="relato" className="sr">{empezado ? "Tu respuesta" : "Tu situación"}</label>
@@ -200,11 +217,15 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
               }} />
             <div className="head">
               <details id="modo">
-                <summary><Icono nombre="pulso" /><span>IA local · Clasificador</span><span className="info" aria-hidden="true">i</span></summary>
-                <p className="muted">Preguntas guiadas y sugerencias calculadas en tu equipo. La conversación se guarda en tu proyecto.</p>
+                <summary><Icono nombre="pulso" /><span>{conIA ? "IA conversacional" : "IA local · Clasificador"}</span><span className="info" aria-hidden="true">i</span></summary>
+                <label><input type="checkbox" checked={conIA} disabled={guardando}
+                  onChange={e => { setConIA(e.target.checked); localStorage.setItem("conIA", e.target.checked ? "si" : "no"); }} /> Conversar con IA</label>
+                <p className="muted">{conIA
+                  ? "Tu mensaje, la conversación reciente y lo encontrado en el catálogo se envían a OpenAI."
+                  : "Preguntas guiadas y sugerencias calculadas en tu equipo."} La conversación se guarda en tu proyecto.</p>
               </details>
               <div className="accionesVoz">
-                <button className="main" id="enviar" disabled={guardando}>{guardando ? "Guardando…" : "Enviar"}<Icono nombre="enviarIcono" /></button>
+                <button className="main" id="enviar" disabled={guardando}>{guardando ? (conIA ? "Pensando…" : "Guardando…") : "Enviar"}<Icono nombre="enviarIcono" /></button>
               </div>
             </div>
           </form>
@@ -218,13 +239,19 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
               ))}
             </div>
           </div>
-          <p className="privacidad"><Icono nombre="escudo" />El asistente analiza el texto en tu equipo. La conversación se guarda en tu proyecto.</p>
+          <p className="privacidad"><Icono nombre="escudo" />{conIA ? "Con IA, tu texto se envía a OpenAI." : "El asistente analiza el texto en tu equipo."} La conversación se guarda en tu proyecto.</p>
         </article>
         <aside id="ruta" ref={ruta} aria-label="Orientación del proyecto" aria-live="polite">
           {!etapa ? <>
             <small>TU HOJA DE RUTA</small>
             <h2>{empezado ? "Aún falta contexto" : "Qué vas a obtener"}</h2>
             {empezado && <p>Necesito identificar el trabajo en curso antes de sugerir una etapa.</p>}
+            {empezado && s.candidates.length > 0 && <>
+              <h3>Etapas probables</h3>
+              {s.candidates.filter(k => etapas[k]).map(k => (
+                <button type="button" key={k} className="ref" disabled={guardando} onClick={() => void enviar(etapas[k].nombre, k)}>{etapas[k].nombre}</button>
+              ))}
+            </>}
             {vacia.map(([titulo, detalle]) => <div key={titulo}><h3>{titulo}</h3><p>{detalle}</p></div>)}
             {empezado && selector}
           </> : <>
@@ -247,10 +274,10 @@ export function Asistente({ repo, proyectoId, conversacionId, catalogo, reintent
                 </button>
               ))}
             </>}
-            <h3>Qué puedes adelantar</h3>
+            <h3>{guia?.adelantar.length ? "Qué puedes adelantar · según el catálogo" : "Qué puedes adelantar"}</h3>
             <ul>{tareas.map(t => <li key={t}>{t}</li>)}</ul>
             <h3>{s.status === "cerrado" ? "Hito revisado" : "Próximo hito"}</h3>
-            <p>{etapa.siguiente}</p>
+            <p>{guia?.hito ?? etapa.siguiente}</p>
             {datos ? <>
               <h3>{"Antecedentes del catálogo · " + datos.version}</h3>
               <p className="muted">{refs.length ? "Coincidencias de texto. Revisa la evidencia antes de aplicarla al caso." : "Sin coincidencias suficientes para este relato."}</p>

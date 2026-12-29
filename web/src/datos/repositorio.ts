@@ -56,7 +56,7 @@ function estadoMotor(s: Estado) {
   return {
     title: s.turns[0]?.text.slice(0, 80) ?? "",
     choices: s.choices, candidates: s.candidates, question: s.question, options: s.options,
-    notice: s.notice, extra: s.extra, extraQuestion: s.extraQuestion,
+    notice: s.notice, extra: s.extra, extraQuestion: s.extraQuestion, guia: s.guia,
     // jsonb no conserva el orden de las claves y el motor sí depende del orden de los frentes.
     fronts: claves.map((key) => ({ key, block: s.fronts[key]!.block, dependency: s.fronts[key]!.dependency })),
     // El frente activo solo se copia aquí si no está ya, idéntico, entre los frentes.
@@ -164,7 +164,18 @@ export function crearRepositorio(cliente: SupabaseClient): Repositorio {
       choices: motor.choices ?? [], candidates: motor.candidates ?? [], fronts, turns,
       question: motor.question ?? "", options: motor.options ?? [], notice: motor.notice ?? "",
       extra: motor.extra ?? "", extraQuestion: motor.extraQuestion ?? "",
+      ...(motor.guia && { guia: motor.guia }),
     };
+  }
+
+  async function invocar(funcion: string, body: object): Promise<any> {
+    const { data, error } = await cliente.functions.invoke(funcion, { body });
+    if (error) {
+      // El mensaje útil viene en el cuerpo; sin función publicada no hay cuerpo JSON.
+      const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      throw new Error(cuerpo?.error ?? "La función del asistente no responde. Revisa que esté publicada.");
+    }
+    return data;
   }
 
   return {
@@ -211,15 +222,8 @@ export function crearRepositorio(cliente: SupabaseClient): Repositorio {
       return { entries: filas.map((f) => ({ a: ["", f.id, f.name ?? "", f.deliverable ?? "", f.work_group ?? ""] })) };
     },
 
-    async consultar(pregunta) {
-      const { data, error } = await cliente.functions.invoke("asistente", { body: { pregunta } });
-      if (error) {
-        // El mensaje útil viene en el cuerpo; sin función publicada no hay cuerpo JSON.
-        const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
-        throw new Error(cuerpo?.error ?? "La función del asistente no responde. Revisa que esté publicada.");
-      }
-      return data;
-    },
+    consultar: (pregunta) => invocar("asistente", { pregunta }),
+    conversar: (peticion) => invocar("chat", peticion),
 
     async buscar(texto, maximo = 10) {
       if (!texto.trim()) return [];

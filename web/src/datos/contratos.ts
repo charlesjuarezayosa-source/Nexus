@@ -19,7 +19,20 @@ export interface Consulta {
   citas: { tipo: "activity" | "record"; id: string; titulo: string; fuenteId: string | null; fuente: string | null; localizador: string | null }[];
 }
 
+export interface PeticionIA {
+  mensaje: string; historial: { rol: "user" | "assistant"; texto: string }[]; preguntadas: string[];
+  etapa: string | null; restricciones: string[]; etapas: { clave: string; nombre: string; ejemplos: string }[];
+}
+export interface Guiado { texto: string; cita: string }
+export interface TurnoIA {
+  charla: string; probables: string[]; adelantar: Guiado[]; hito: Guiado | null;
+  respuesta: string; citas: Consulta["citas"]; pregunta: string | null; etapa: string | null;
+  restricciones: string[]; version: string; restantes: number;
+}
+
 export interface Repositorio {
+  // Un turno de la función "chat". Lanza con un mensaje para la persona si la IA no responde.
+  conversar(peticion: PeticionIA): Promise<TurnoIA>;
   // Pregunta a la función "asistente": busca con los permisos del usuario y cita lo que responde.
   consultar(pregunta: string): Promise<Consulta>;
   organizaciones(): Promise<Organizacion[]>;            // vacío = usuario sin acceso

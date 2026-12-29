@@ -53,7 +53,7 @@ const esquema = {
   },
 };
 
-const sinTexto = ({ texto: _, ...cita }: Fragmento): Cita => cita;
+export const sinTexto = ({ texto: _, ...cita }: Fragmento): Cita => cita;
 
 // Una respuesta sin citas que existan entre lo enviado no se muestra.
 export function interpretar(contenido: string, fragmentos: Fragmento[]) {
@@ -78,13 +78,13 @@ export interface Entorno {
   variable(nombre: string): string | undefined;
 }
 
-async function dato(consulta: PromiseLike<Resultado>) {
+export async function dato(consulta: PromiseLike<Resultado>) {
   const { data, error } = await consulta;
   if (error) throw new Error(error.message);
   return data;
 }
 
-async function buscar(db: Cliente, pregunta: string, version: string): Promise<Fragmento[]> {
+export async function buscar(db: Cliente, pregunta: string, version: string): Promise<Fragmento[]> {
   const query = consultaDeBusqueda(pregunta);
   if (!query) return [];
   const filas = await dato(db.rpc("search_catalog", { query, max_results: MAXIMO_FRAGMENTOS, version })) as any[];
@@ -101,12 +101,12 @@ async function buscar(db: Cliente, pregunta: string, version: string): Promise<F
   }));
 }
 
-const cors = {
+export const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const json = (cuerpo: unknown, status = 200) =>
+export const json = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 export async function manejar(peticion: Request, entorno: Entorno): Promise<Response> {

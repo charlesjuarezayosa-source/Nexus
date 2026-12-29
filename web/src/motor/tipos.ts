@@ -14,6 +14,8 @@ export interface Frente {
   step: Paso; status: Situacion; validation: string;
 }
 export interface Estado extends Frente {
+  // Guía del último turno con IA, sacada del catálogo para esa etapa.
+  guia?: { etapa: string; adelantar: string[]; hito: string | null };
   choices: string[]; candidates: string[]; fronts: Record<string, Frente>;
   turns: { q: string; text: string }[];
   question: string; options: [string, string][]; notice: string; extra: string; extraQuestion: string;
