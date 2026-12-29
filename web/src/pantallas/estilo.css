@@ -1,9 +1,9 @@
-/* Diseño de la web. Claro y con poco adorno; los colores son los del logo y la paleta de IpCorp. */
+/* Diseño de la web. Blanco suave con pasteles de la paleta de IpCorp; el color fuerte queda para botones y detalles. */
 :root{
   color-scheme:light;
-  --azul:#3565f2;--azul-fuerte:#2450d6;--celeste:#79c4f2;--rojo:#d9414e;--amarillo:#f2c438;
-  --tinta:#10131a;--gris:#525c70;--linea:#e1e7f2;--borde:#cbd4e6;--suave:#f3f6fd;--azul-suave:#dfe8ff;--celeste-suave:#def0fd;
-  --amarillo-suave:#fdefbd;--rojo-suave:#fbe3e5;--fondo-pagina:#eaf1fe;--noche:#142458;--sobre-azul:#e3ebff;
+  --azul:#2f55c4;--azul-fuerte:#25459f;--celeste:#6db7e6;--rojo:#c8404d;--amarillo:#e5b12f;
+  --tinta:#1b1f2e;--gris:#5b6070;--linea:#e9e6de;--borde:#d9d5ca;--suave:#f6f4ee;
+  --azul-suave:#e6ebf8;--celeste-suave:#e2f1f9;--amarillo-suave:#fcf0c9;--rojo-suave:#f9e2e1;--fondo-pagina:#f9f8f4;
   --marca:linear-gradient(90deg,var(--rojo) 0 25%,var(--amarillo) 0 50%,var(--azul) 0 75%,var(--tinta) 0);
 }
 *,::before,::after{box-sizing:border-box}
@@ -44,32 +44,32 @@ form button{justify-self:start}
 .seleccion>button{flex:0 0 auto;width:auto;align-self:flex-end;padding-block:11px}
 
 /* Cabecera y pie */
-header{background:var(--azul);color:#fff}
-.bar{display:flex;align-items:center;gap:28px;min-height:70px}
-.brand{display:flex;flex:none;background:#fff;border-radius:11px;padding:6px 10px}
-.brand img{display:block;height:34px;width:auto}
+header{background:#fff;border-bottom:1px solid var(--linea)}
+header::before{content:"";display:block;height:4px;background:var(--marca)}
+.bar{display:flex;align-items:center;gap:28px;min-height:66px}
+.brand{display:flex;flex:none}
+.brand img{display:block;height:38px;width:auto}
 nav{display:flex;align-self:stretch;gap:24px;overflow:auto;scrollbar-width:none}
-nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;padding:4px 0 0;color:var(--sobre-azul);white-space:nowrap}
-nav button:hover:not(:disabled){color:#fff}
-nav button.on{color:#fff;font-weight:700;border-bottom-color:var(--amarillo)}
-#estado{margin-left:auto;font-size:12px;color:var(--sobre-azul);white-space:nowrap}
-.bar #cambiar{flex:none;background:none;border-color:#ffffff66;color:#fff}
-.bar #cambiar:hover{border-color:var(--amarillo);color:var(--amarillo)}
-header :focus-visible,.portada :focus-visible{outline-color:var(--amarillo)}
-footer{margin-top:56px;padding:18px max(20px,50% - 560px) 22px;background:var(--noche);border-top:5px solid var(--amarillo);font-size:12px;color:var(--sobre-azul)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:3px 0 0;color:var(--gris);white-space:nowrap}
+nav button:hover:not(:disabled){color:var(--tinta)}
+nav button.on{color:var(--tinta);font-weight:700;border-bottom-color:var(--azul)}
+#estado{margin-left:auto;font-size:12px;color:var(--gris);white-space:nowrap}
+.bar #cambiar{flex:none;background:none;color:var(--gris)}
+.bar #cambiar:hover{color:var(--azul)}
+footer{margin-top:56px;padding:18px max(20px,50% - 560px) 22px;background:var(--suave);border-top:1px solid var(--linea);font-size:12px;color:var(--gris)}
 
 .title,.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .head{padding:12px 16px;font-size:14px}
 
-/* Portada del asistente: un panel azul con dos de las curvas del logo en las esquinas. */
-#asistente.portada{position:relative;isolation:isolate;overflow:hidden;width:min(100%,900px);margin:22px auto 0;padding:clamp(40px,6vw,62px) clamp(16px,6vw,72px) 30px;border-radius:28px;background:var(--azul);color:#fff}
-#asistente.portada::before,#asistente.portada::after{content:"";position:absolute;z-index:-1;width:210px;height:210px;border:38px solid var(--amarillo);border-radius:50%}
+/* Portada del asistente: un panel amarillo pastel con dos de las curvas del logo en las esquinas. */
+#asistente.portada{position:relative;isolation:isolate;overflow:hidden;width:min(100%,900px);margin:22px auto 0;padding:clamp(40px,6vw,62px) clamp(16px,6vw,72px) 30px;border-radius:28px;background:var(--amarillo-suave)}
+#asistente.portada::before,#asistente.portada::after{content:"";position:absolute;z-index:-1;width:210px;height:210px;border:38px solid var(--azul);border-radius:50%}
 #asistente.portada::before{top:-105px;right:-105px}
 #asistente.portada::after{bottom:-105px;left:-105px;border-color:var(--rojo)}
 .portada .title,.portada #ruta,#asistente:not(.portada) .sugerencias{display:none}
 #saludo{text-align:center;margin-bottom:28px}
-#saludo h1{color:#fff;font-size:clamp(30px,4.6vw,44px);letter-spacing:-.03em;margin:0 0 12px}
-#saludo p{margin:0 auto;max-width:52ch;font-size:16px;color:var(--sobre-azul)}
+#saludo h1{font-size:clamp(30px,4.6vw,44px);letter-spacing:-.03em;margin:0 0 12px}
+#saludo p{margin:0 auto;max-width:52ch;font-size:16px;color:var(--gris)}
 
 /* Conversación */
 #asistente .title{margin:12px 0 10px;justify-content:flex-end}
@@ -96,8 +96,8 @@ article,aside{overflow-wrap:anywhere}
 /* Caja para escribir: la línea de cuatro colores es la firma del logo. */
 #dialogo{position:relative;display:block;overflow:hidden;background:#fff;color:var(--tinta);margin-top:20px;padding:20px 20px 14px;border-color:var(--borde);border-radius:16px;box-shadow:0 12px 34px #10131a0d;transition:border-color .2s,box-shadow .2s}
 #dialogo::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--marca)}
-#dialogo:focus-within{border-color:var(--azul);box-shadow:0 0 0 3px #3565f21f,0 12px 34px #10131a0d}
-.portada #dialogo{margin:0;border-color:transparent;box-shadow:0 18px 40px #0c1c5c40}
+#dialogo:focus-within{border-color:var(--azul);box-shadow:0 0 0 3px #2f55c424,0 12px 34px #10131a0d}
+.portada #dialogo{margin:0;border-color:transparent;box-shadow:0 16px 36px #6b520f24}
 #relato{display:block;width:100%;min-height:80px;max-height:42vh;resize:vertical;margin:0;padding:0;border:0;border-radius:0;outline:none;font-size:16px;line-height:1.55}
 #dialogo .head{flex-wrap:wrap;align-items:flex-end;padding:8px 0 0}
 #modo{margin-right:auto;padding:0 0 8px;font-size:13px;color:var(--gris)}
@@ -111,24 +111,23 @@ article,aside{overflow-wrap:anywhere}
 .accionesVoz{display:flex;margin-left:auto}
 #enviar{display:flex;align-items:center;gap:9px}
 
-.sugerencias h2{font-size:13px;font-weight:500;color:var(--sobre-azul);letter-spacing:0;text-align:center;margin:26px 0 10px}
+.sugerencias h2{font-size:13px;font-weight:500;color:var(--gris);letter-spacing:0;text-align:center;margin:26px 0 10px}
 #ejemplos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#ejemplos button{display:flex;align-items:center;gap:8px;border-color:transparent;border-radius:99px;font-weight:600;color:var(--tinta)}
-#ejemplos button:nth-child(1){background:var(--amarillo)}
-#ejemplos button:nth-child(2){background:var(--celeste)}
-#ejemplos button:hover:not(:disabled){border-color:#fff;color:var(--tinta)}
+#ejemplos button{display:flex;align-items:center;gap:8px;border-color:var(--borde);border-radius:99px;font-weight:600;color:var(--tinta)}
+#ejemplos button:nth-child(2){background:var(--celeste-suave)}
+#ejemplos button:nth-child(3){background:var(--rojo-suave)}
+#ejemplos button:hover:not(:disabled){border-color:var(--azul);color:var(--tinta)}
+#ejemplos .icon:first-of-type{color:var(--azul)}
+#ejemplos button:nth-child(3) .icon:first-of-type{color:var(--rojo)}
 #ejemplos .icon:last-of-type{display:none}
-.privacidad{display:flex;align-items:center;justify-content:center;gap:7px;margin:22px auto 0;max-width:none;font-size:12px;color:var(--sobre-azul)}
-#asistente:not(.portada) .privacidad{color:var(--gris)}
+.privacidad{display:flex;align-items:center;justify-content:center;gap:7px;margin:22px auto 0;max-width:none;font-size:12px;color:var(--gris)}
 .privacidad .icon{width:15px;height:15px}
 
-/* Hoja de ruta: azul la etapa, rojo lo que frena, celeste lo que se adelanta y amarillo el hito. */
+/* Hoja de ruta: un pastel por parte: azul la etapa, rosa lo que frena, celeste lo que se adelanta y amarillo el hito. */
 #ruta{background:#fff;border-radius:18px;overflow:hidden;scroll-margin-top:12px}
 #ruta:not(:has(.etapa)){padding:22px;border-top:6px solid var(--celeste)}
 #ruta h2{margin:2px 0 10px}
-.etapa{padding:20px;background:var(--azul);color:#fff}
-.etapa h2{color:#fff}
-.etapa small,.etapa label,.etapa .muted{color:var(--sobre-azul)}
+.etapa{padding:20px;background:var(--azul-suave)}
 .etapa .muted{margin-bottom:12px}
 .etapa .note{display:inline-block;margin:14px 0 0;padding:4px 13px;border-radius:99px;background:var(--amarillo);color:var(--tinta);font-size:13px;font-weight:650}
 .etapa .note+.muted{margin:8px 0 0}
@@ -169,13 +168,12 @@ article,aside{overflow-wrap:anywhere}
 /* Actividades */
 .layout{display:grid;grid-template-columns:minmax(260px,36fr) minmax(0,64fr);align-items:start;gap:20px}
 .layout aside{background:#fff;border-radius:18px;overflow:hidden}
-.layout aside>.head:first-child{background:var(--amarillo)}
+.layout aside>.head:first-child{background:var(--amarillo-suave)}
 #resultados{max-height:63vh;overflow:auto;scrollbar-width:thin}
 .item{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--linea);border-radius:0;padding:13px 16px;line-height:1.45}
 .item span,.item small{display:block;margin:0 0 3px}
 .item:hover:not(:disabled){background:var(--suave);color:var(--tinta)}
-.item.selected,.item.selected:hover:not(:disabled){background:var(--azul);color:#fff}
-.item.selected small,.item.selected .muted{color:var(--sobre-azul)}
+.item.selected,.item.selected:hover:not(:disabled){background:var(--azul-suave);box-shadow:inset 4px 0 var(--azul);color:var(--tinta)}
 #ficha{background:#fff;border-radius:18px;padding:22px;scroll-margin-top:12px}
 #ficha:focus{outline:0}
 .badge{display:inline-block;margin-right:8px;padding:2px 10px;border-radius:6px;background:var(--azul);color:#fff;font-size:12px;font-weight:650}
@@ -186,7 +184,7 @@ article,aside{overflow-wrap:anywhere}
 select{--fondo:#fff;--flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6678' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   appearance:none;cursor:pointer;height:44px;padding:0 40px 0 13px;text-overflow:ellipsis;background:var(--fondo) var(--flecha) no-repeat right 13px center}
 select:hover:not(:disabled){border-color:var(--azul)}
-select:focus-visible{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px #3565f21f}
+select:focus-visible{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px #2f55c424}
 select:disabled{opacity:.5;cursor:default}
 /* Donde el navegador lo permite, la lista abierta también lleva el estilo de la página. */
 @supports (appearance:base-select){
@@ -195,7 +193,7 @@ select:disabled{opacity:.5;cursor:default}
   select:not([multiple]){display:flex;align-items:center;min-height:44px;padding:0 13px;position:relative;white-space:nowrap;overflow:hidden;background-image:none}
   /* La flecha va encima del final: un título largo se desvanece debajo en vez de empujarla fuera. */
   select::picker-icon{content:"";position:absolute;inset:0 0 0 auto;width:48px;border-radius:0 7px 7px 0;background:var(--flecha) no-repeat right 13px center,linear-gradient(to right,transparent,var(--fondo) 35%)}
-  select:open::picker-icon{--flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233565f2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E")}
+  select:open::picker-icon{--flecha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232f55c4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E")}
   select:open{border-color:var(--azul)}
   select::picker(select){background:#fff;border:1px solid var(--linea);border-radius:12px;padding:5px;margin-block:5px;box-shadow:0 16px 44px #10131a1f;
     min-width:max(anchor-size(width),min(340px,92vw));max-width:min(620px,94vw);max-height:min(360px,60vh);overflow-y:auto;scrollbar-width:thin}
@@ -220,11 +218,10 @@ summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
 .busqueda form.filters{display:flex;background:none;border:0;padding:0;margin-block:6px 14px}
 
 /* Acceso y avisos a pantalla completa */
-body:has(.logo-acceso){background:var(--azul)}
 body:has(.logo-acceso)::before,body:has(.logo-acceso)::after{content:"";position:fixed;z-index:-1;width:380px;height:380px;border:66px solid var(--amarillo);border-radius:50%}
 body:has(.logo-acceso)::before{top:-190px;right:-190px}
 body:has(.logo-acceso)::after{bottom:-190px;left:-190px;border-color:var(--rojo)}
-main:has(>.logo-acceso){flex:none;margin-block:auto;padding:32px;background:#fff;border-radius:22px;box-shadow:0 22px 50px #0c1c5c45}
+main:has(>.logo-acceso){flex:none;margin-block:auto;padding:32px;background:#fff;border:1px solid var(--linea);border-radius:22px;box-shadow:0 22px 50px #1b1f2e14}
 .logo-acceso{display:block;width:104px;height:auto}
 .logo-acceso~form{border:0;padding:0}
 .logo-acceso~form button{justify-self:stretch}
