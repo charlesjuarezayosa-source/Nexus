@@ -6,6 +6,7 @@ import { crearRepositorio } from "../datos/repositorio.ts";
 import type { Repositorio } from "../datos/contratos.ts";
 
 const repo = cliente ? crearRepositorio(cliente) : null;
+const Logo = () => <img className="logo-acceso" src="/logo.webp" width="480" height="340" alt="IpCorp Perú" />;
 
 export function Acceso({ children }: { children: (repo: Repositorio, salir: () => void) => ReactNode }) {
   // undefined: todavía se está comprobando; null: sin sesión.
@@ -78,10 +79,11 @@ export function Acceso({ children }: { children: (repo: Repositorio, salir: () =
 
   if (usuario === null)
     return (
-      <main style={{ maxWidth: 460 }}>
+      <main style={{ maxWidth: 420 }}>
+        <Logo />
         <h1>Iniciar sesión</h1>
         {aviso}
-        <form onSubmit={entrar} style={{ gridTemplateColumns: "1fr" }}>
+        <form onSubmit={entrar}>
           <label>Correo<input name="correo" type="email" autoComplete="username" required /></label>
           <label>Contraseña<input name="contrasena" type="password" autoComplete="current-password" required /></label>
           <button className="main" type="submit" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>

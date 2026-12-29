@@ -11,17 +11,17 @@ export function App() {
   return <Acceso>{(repo, salir) => <Principal repo={repo} salir={salir} />}</Acceso>;
 }
 
-function Marco({ estado, salir, children }: { estado: string; salir(): void; children: ReactNode }) {
+function Marco({ estado, salir, secciones, children }: { estado: string; salir(): void; secciones?: ReactNode; children: ReactNode }) {
   return <>
     <Simbolos />
     <header><div className="bar">
-      <strong className="brand"><svg viewBox="0 0 34 36" width="34" height="36" aria-hidden="true"><path fill="currentColor" d="m17 1 16 8-16 8L1 9zM1 13l14 7v15L1 27z" /><path fill="#2996ad" d="M19 20l14-7v14l-14 8z" /></svg>IpCorp Perú</strong>
-      <span className="product">Asistente de proyectos</span>
+      <span className="brand"><img src="/logo.webp" width="480" height="340" alt="IpCorp Perú" /></span>
+      {secciones}
       <span id="estado">{estado}</span>
       <button type="button" id="cambiar" onClick={() => salir()}>Salir</button>
     </div></header>
     <main>{children}</main>
-    <footer><span>IpCorp Perú</span><span>Orientación preliminar. Valida las decisiones con los responsables del proyecto.</span></footer>
+    <footer>Orientación preliminar. Valida las decisiones con los responsables del proyecto.</footer>
   </>;
 }
 
@@ -127,12 +127,13 @@ function Principal({ repo, salir }: { repo: Repositorio; salir(): void }) {
   const organizacion = organizaciones.length === 1 ? organizaciones[0].nombre : "En línea";
 
   return (
-    <Marco estado={prefijo + organizacion} salir={salir}>
+    <Marco estado={prefijo + organizacion} salir={salir} secciones={
       <nav aria-label="Secciones">
         <button type="button" className={vista === "asistente" ? "on" : ""} aria-pressed={vista === "asistente"} onClick={() => ir("asistente")}>Asistente</button>
         <button type="button" className={vista === "historial" ? "on" : ""} aria-pressed={vista === "historial"} onClick={() => ir("historial")}>Historial</button>
         <button type="button" className={vista === "consulta" ? "on" : ""} aria-pressed={vista === "consulta"} onClick={() => ir("consulta")}>Actividades</button>
       </nav>
+    }>
       {!proyectos.length ? (
         <NuevoProyecto titulo={<h1>Crea tu primer proyecto</h1>} repo={repo} organizaciones={organizaciones} visible={vista === "asistente"}
           onCreado={agregarProyecto} />
